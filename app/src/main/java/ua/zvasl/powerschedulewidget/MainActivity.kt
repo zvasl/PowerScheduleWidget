@@ -313,14 +313,14 @@ class MainActivity : Activity() {
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
             ScaleControl("${design}_scale_title", "Назва «Графік відключень»"),
-            ScaleControl("scale_tabs", "Вкладки «Сьогодні / Завтра»"),
-            ScaleControl("scale_date", "Дата"),
-            ScaleControl("scale_status", "Статус «Є світло / Немає світла»"),
-            ScaleControl("scale_intervals", "Години відключень"),
-            ScaleControl("scale_updated", "Час останнього оновлення"),
-            ScaleControl("scale_refresh_button", "Кнопка «Оновити»"),
-            ScaleControl("scale_refresh_icon", "Іконка оновлення"),
-            ScaleControl("scale_settings_icon", "Іконка налаштувань")
+            ScaleControl("${design}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
+            ScaleControl("${design}_scale_date", "Дата"),
+            ScaleControl("${design}_scale_status", "Статус «Є світло / Немає світла»"),
+            ScaleControl("${design}_scale_intervals", "Години відключень"),
+            ScaleControl("${design}_scale_updated", "Час останнього оновлення"),
+            ScaleControl("${design}_scale_refresh_button", "Кнопка «Оновити»"),
+            ScaleControl("${design}_scale_refresh_icon", "Іконка оновлення"),
+            ScaleControl("${design}_scale_settings_icon", "Іконка налаштувань")
         )
         val prefs = SecureStore.prefs(this)
         val bars = mutableListOf<Pair<SeekBar, TextView>>()
