@@ -51,6 +51,18 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                     SecureStore.prefs(context).edit()
                         .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
                         .apply()
+
+                    // Негайно показуємо вибрану вкладку з кешу, не чекаючи мережі.
+                    val manager = AppWidgetManager.getInstance(context)
+                    val cached = ScheduleRepository.cached(context)
+                    WidgetUpdater.renderOne(
+                        context,
+                        manager,
+                        id,
+                        cached,
+                        if (cached == null) "Завантажуємо перші дані…" else null
+                    )
+                    // Паралельно запускаємо отримання свіжих даних із Lapka API.
                     ScheduleRefreshWorker.runNow(context)
                 }
             }
