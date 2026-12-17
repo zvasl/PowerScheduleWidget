@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 data class ScheduleData(
     val region: String,
@@ -59,12 +61,13 @@ object ScheduleRepository {
             val region = root.getJSONObject("region")
             val operatorObj = root.optJSONObject("operator") ?: JSONObject()
 
-            // isOffNow is required by the API. Never turn a missing/invalid value
-            // into "power is on" by silently defaulting it to false.
             val isOffNow = live.getBoolean("isOffNow")
             val today = intervals(queue.getJSONArray("todayIntervals"))
             val tomorrowPublished =
                 queue.has("tomorrowOffMinutes") && !queue.isNull("tomorrowOffMinutes")
+
+            // Record the successful fetch time on this phone, not the schedule publication time.
+            val fetchedAt = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
 
             return ScheduleData(
                 region.getString("name"),
@@ -73,7 +76,7 @@ object ScheduleRepository {
                 today,
                 intervals(queue.optJSONArray("tomorrowIntervals")),
                 tomorrowPublished,
-                operatorObj.optString("updatedAt", region.optString("updatedAt", "")),
+                fetchedAt,
                 operatorObj.optString("name", "Lapka.help API")
             )
         } finally {
