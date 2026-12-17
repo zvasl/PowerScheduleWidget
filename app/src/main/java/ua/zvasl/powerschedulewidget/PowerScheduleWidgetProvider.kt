@@ -11,13 +11,31 @@ import java.util.concurrent.TimeUnit
 
 class PowerScheduleWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        WidgetUpdater.render(context, null, "Оновлюємо графік…")
+        ids.forEach { WidgetUpdater.renderOne(context, manager, it, null, "Оновлюємо графік…") }
         ScheduleRefreshWorker.enqueue(context)
         ScheduleRefreshWorker.runNow(context)
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == WidgetUpdater.ACTION_TODAY || intent.action == WidgetUpdater.ACTION_TOMORROW) {
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                SecureStore.prefs(context).edit()
+                    .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
+                    .apply()
+                ScheduleRefreshWorker.runNow(context)
+            }
+        }
+    }
+
     override fun onEnabled(context: Context) {
         ScheduleRefreshWorker.enqueue(context)
+        ScheduleRefreshWorker.runNow(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork("power_schedule_refresh")
     }
 }
 
