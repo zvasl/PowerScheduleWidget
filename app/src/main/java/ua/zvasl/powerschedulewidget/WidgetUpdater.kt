@@ -26,23 +26,40 @@ object WidgetUpdater {
         val tomorrow = SecureStore.prefs(context).getBoolean("widget_${id}_tomorrow", false)
         val widgetOptions = manager.getAppWidgetOptions(id)
         val minWidthDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-        val widgetLayout = if (minWidthDp in 1 until 260) {
-            R.layout.widget_schedule_compact
-        } else {
-            R.layout.widget_schedule
+        val scalePrefs = SecureStore.prefs(context)
+        val design = scalePrefs.getString("widget_design", "design1") ?: "design1"
+        val design2 = design == "design2"
+        val compact = minWidthDp in 1 until 260
+        val widgetLayout = when {
+            design2 && compact -> R.layout.widget_schedule_compact_design2
+            design2 -> R.layout.widget_schedule_design2
+            compact -> R.layout.widget_schedule_compact
+            else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
-        val scalePrefs = SecureStore.prefs(context)
-        fun scale(key: String): Float = scalePrefs.getInt(key, 100).coerceIn(70, 150) / 100f
+        fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(70, 150) / 100f
+        val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
+        val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
+        val dateBase = if (design2) { if (compact) 15f else 17f } else 12f
+        val statusBase = if (design2) { if (compact) 19f else 28f } else 14f
+        val subtitleBase = if (design2) { if (compact) 12f else 15f } else 9f
+        val intervalsBase = if (design2) { if (compact) 12f else 15f } else 9f
+        val updatedBase = if (design2) { if (compact) 10f else 12f } else 8f
+        val pillBase = if (design2) { if (compact) 15f else 18f } else 13f
+        val activeTabDrawable = if (design2) R.drawable.widget_tab_active_design2 else R.drawable.widget_tab_active
+        val tabsBackgroundDrawable = if (design2) R.drawable.widget_tabs_bg_design2 else R.drawable.widget_tabs_bg
+        val statusCircleDrawable = if (design2) R.drawable.widget_status_circle_design2 else R.drawable.widget_status_circle
+        val statusCircleRedDrawable = if (design2) R.drawable.widget_status_circle_red_design2 else R.drawable.widget_status_circle_red
+        val statusCircleYellowDrawable = if (design2) R.drawable.widget_status_circle_yellow_design2 else R.drawable.widget_status_circle_yellow
 
-        views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, 16f * scale("scale_title"))
-        views.setTextViewTextSize(R.id.widget_today, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
-        views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
-        views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, 12f * scale("scale_date"))
-        views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, 14f * scale("scale_status"))
-        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_status"))
-        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_intervals"))
-        views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, 8f * scale("scale_updated"))
+        views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, titleBase * scale("scale_title"))
+        views.setTextViewTextSize(R.id.widget_today, android.util.TypedValue.COMPLEX_UNIT_SP, tabsBase * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, tabsBase * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, dateBase * scale("scale_date"))
+        views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
+        views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_icon, "setScaleX", scale("scale_refresh_icon"))
@@ -72,7 +89,7 @@ object WidgetUpdater {
             views.setTextColor(R.id.widget_status, 0xFFFFD166.toInt())
             views.setTextViewText(R.id.widget_status_subtitle, error ?: "Відкрийте застосунок для перевірки")
             views.setTextViewText(R.id.widget_status_icon, "!")
-            views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle_yellow)
+            views.setInt(R.id.widget_status_icon, "setBackgroundResource", statusCircleYellowDrawable)
             views.removeAllViews(R.id.widget_interval_container)
             views.setViewVisibility(R.id.widget_interval_container, View.GONE)
             views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
@@ -97,7 +114,7 @@ object WidgetUpdater {
                 views.setTextColor(R.id.widget_status, if (data.isOffNow) 0xFFFF5B62.toInt() else 0xFF53D58A.toInt())
                 views.setTextViewText(R.id.widget_status_subtitle, if (data.isOffNow) "Зараз світла немає" else "Зараз світло є")
                 views.setTextViewText(R.id.widget_status_icon, if (data.isOffNow) "×" else "✓")
-                views.setInt(R.id.widget_status_icon, "setBackgroundResource", if (data.isOffNow) R.drawable.widget_status_circle_red else R.drawable.widget_status_circle)
+                views.setInt(R.id.widget_status_icon, "setBackgroundResource", if (data.isOffNow) statusCircleRedDrawable else statusCircleDrawable)
             }
 
             val intervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
@@ -115,9 +132,9 @@ object WidgetUpdater {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
                 views.setViewVisibility(R.id.widget_interval_container, View.VISIBLE)
                 intervals.forEach { interval ->
-                    val pill = RemoteViews(context.packageName, R.layout.widget_interval_item)
+                    val pill = RemoteViews(context.packageName, if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item)
                     pill.setTextViewText(R.id.widget_interval_text, interval)
-                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f * scale("scale_intervals"))
+                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, pillBase * scale("scale_intervals"))
                     views.addView(R.id.widget_interval_container, pill)
                 }
             }
@@ -127,8 +144,8 @@ object WidgetUpdater {
         if (tomorrow) {
             views.setTextColor(R.id.widget_today, 0xFF9EA3AD.toInt())
             views.setTextColor(R.id.widget_tomorrow, 0xFFFFFFFF.toInt())
-            views.setInt(R.id.widget_today, "setBackgroundResource", R.drawable.widget_tabs_bg)
-            views.setInt(R.id.widget_tomorrow, "setBackgroundResource", R.drawable.widget_tab_active)
+            views.setInt(R.id.widget_today, "setBackgroundResource", tabsBackgroundDrawable)
+            views.setInt(R.id.widget_tomorrow, "setBackgroundResource", activeTabDrawable)
         } else {
             views.setTextColor(R.id.widget_today, 0xFFFFFFFF.toInt())
             views.setTextColor(R.id.widget_tomorrow, 0xFF9EA3AD.toInt())
