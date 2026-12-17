@@ -1,6 +1,13 @@
 package ua.zvasl.powerschedulewidget
 
 import android.appwidget.AppWidgetManager
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.work.workDataOf
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
@@ -66,7 +73,13 @@ class ScheduleRefreshWorker(
     params: androidx.work.WorkerParameters
 ) : androidx.work.CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
+        val previous = ScheduleRepository.cached(applicationContext)
         val data = ScheduleRepository.fetch(applicationContext)
+        if (inputData.getBoolean("automatic_update", false) && previous != null &&
+            scheduleChanged(previous, data)
+        ) {
+            notifyScheduleChanged(data)
+        }
         WidgetUpdater.render(applicationContext, data)
         Result.success()
     } catch (e: Exception) {
@@ -79,10 +92,55 @@ class ScheduleRefreshWorker(
         Result.retry()
     }
 
+    private fun scheduleChanged(old: ScheduleData, fresh: ScheduleData): Boolean {
+        return old.todayIntervals.sorted() != fresh.todayIntervals.sorted() ||
+            old.tomorrowIntervals.sorted() != fresh.tomorrowIntervals.sorted() ||
+            old.tomorrowPublished != fresh.tomorrowPublished
+    }
+
+    private fun notifyScheduleChanged(data: ScheduleData) {
+        val context = applicationContext
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!manager.areNotificationsEnabled()) return
+
+        val channelId = "schedule_changes"
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(
+                channelId,
+                "Зміни графіка відключень",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "Сповіщення про зміни годин відключень для вашої черги" }
+            manager.createNotificationChannel(channel)
+        }
+
+        val message = "Увага! Є зміни в графіку відключення світла для черги ${data.queue}."
+        val openApp = PendingIntent.getActivity(
+            context, 5101,
+            android.content.Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = android.app.Notification.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("PowerScheduleWidget")
+            .setContentText(message)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(message))
+            .setPriority(android.app.Notification.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+        manager.notify(5101, notification)
+    }
+
     companion object {
         fun enqueue(context: Context) {
             val minutes = SecureStore.prefs(context).getInt("refresh_minutes", 30).coerceIn(15, 120)
-            val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES).build()
+            val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
+                .setInputData(workDataOf("automatic_update" to true))
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 "power_schedule_refresh", ExistingPeriodicWorkPolicy.UPDATE, request
             )
