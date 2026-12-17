@@ -24,7 +24,14 @@ object WidgetUpdater {
 
     fun renderOne(context: Context, manager: AppWidgetManager, id: Int, data: ScheduleData?, error: String? = null) {
         val tomorrow = SecureStore.prefs(context).getBoolean("widget_${id}_tomorrow", false)
-        val views = RemoteViews(context.packageName, R.layout.widget_schedule)
+        val widgetOptions = manager.getAppWidgetOptions(id)
+        val minWidthDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val widgetLayout = if (minWidthDp in 1 until 260) {
+            R.layout.widget_schedule_compact
+        } else {
+            R.layout.widget_schedule
+        }
+        val views = RemoteViews(context.packageName, widgetLayout)
         val openIntent = PendingIntent.getActivity(
             context, id, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
