@@ -2,6 +2,8 @@ package ua.zvasl.powerschedulewidget
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.app.PendingIntent
+import android.content.Intent
 import android.content.Context
 import android.widget.RemoteViews
 
@@ -13,6 +15,8 @@ object WidgetUpdater {
         val queue = prefs.getString("queue_id", "3.1") ?: "3.1"
         ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.widget_schedule)
+            val openIntent = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            views.setOnClickPendingIntent(R.id.widget_root, openIntent)
             views.setTextViewText(R.id.widget_queue, "Черга $queue · Тернопільська область")
             if (data != null) {
                 views.setTextViewText(R.id.widget_status, if (data.isOffNow) "НЕМАЄ СВІТЛА" else "Є СВІТЛО")
