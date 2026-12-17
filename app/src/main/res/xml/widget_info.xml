@@ -5,7 +5,7 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_schedule"
     android:resizeMode="horizontal|vertical"
-    android:minResizeWidth="240dp"
-    android:minResizeHeight="160dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
     android:widgetCategory="home_screen"
     android:description="@string/widget_description" />
