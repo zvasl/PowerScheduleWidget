@@ -69,7 +69,7 @@ object ScheduleRepository {
             // Record the successful fetch time on this phone, not the schedule publication time.
             val fetchedAt = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
 
-            return ScheduleData(
+            val data = ScheduleData(
                 region.getString("name"),
                 queue.getString("id"),
                 isOffNow,
@@ -79,9 +79,36 @@ object ScheduleRepository {
                 fetchedAt,
                 operatorObj.optString("name", "Lapka.help API")
             )
+            saveCached(context, data, regionSlug, queueId)
+            return data
         } finally {
             connection.disconnect()
         }
+    }
+
+    fun cached(context: Context): ScheduleData? {
+        return try {
+            val prefs = SecureStore.prefs(context)
+            val raw = prefs.getString("schedule_cache", null) ?: return null
+            val root = JSONObject(raw)
+            val regionSlug = prefs.getString("region_slug", "ternopil") ?: "ternopil"
+            val queueId = prefs.getString("queue_id", "3.1") ?: "3.1"
+            if (root.optString("regionSlug") != regionSlug || root.optString("queueId") != queueId) return null
+            fun readList(name: String): List<String> {
+                val array = root.optJSONArray(name) ?: return emptyList()
+                return (0 until array.length()).map { array.getString(it) }
+            }
+            ScheduleData(root.getString("region"), root.getString("queue"), root.getBoolean("isOffNow"), readList("todayIntervals"), readList("tomorrowIntervals"), root.getBoolean("tomorrowPublished"), root.optString("updatedAt"), root.optString("source", "Lapka.help API"))
+        } catch (_: Exception) { null }
+    }
+
+    private fun saveCached(context: Context, data: ScheduleData, regionSlug: String, queueId: String) {
+        val root = JSONObject().put("regionSlug", regionSlug).put("queueId", queueId)
+            .put("region", data.region).put("queue", data.queue).put("isOffNow", data.isOffNow)
+            .put("todayIntervals", org.json.JSONArray(data.todayIntervals))
+            .put("tomorrowIntervals", org.json.JSONArray(data.tomorrowIntervals))
+            .put("tomorrowPublished", data.tomorrowPublished).put("updatedAt", data.updatedAt).put("source", data.source)
+        SecureStore.prefs(context).edit().putString("schedule_cache", root.toString()).apply()
     }
 
     private fun intervals(array: org.json.JSONArray?): List<String> {
