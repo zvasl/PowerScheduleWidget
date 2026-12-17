@@ -11,8 +11,8 @@ android {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.7.19"
+        versionCode = 27
+        versionName = "0.7.20"
     }
 
     signingConfigs {
@@ -34,11 +34,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    kotlinOptions { jvmTarget = "17" }
 }
 
-dependencies {
-    implementation("androidx.work:work-runtime-ktx:2.10.1")
-}
+dependencies { implementation("androidx.work:work-runtime-ktx:2.10.1") }
