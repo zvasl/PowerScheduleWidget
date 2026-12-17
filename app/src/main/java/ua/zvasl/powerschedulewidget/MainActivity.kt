@@ -140,12 +140,12 @@ class MainActivity : Activity() {
 
         content.addView(Button(this).apply { text = "Зберегти налаштування"; setOnClickListener { saveSettings() } })
         content.addView(Button(this).apply { text = "Оновити зараз"; setOnClickListener { saveSettings(); refresh() } })
-        content.addView(label("Щоб отримати особистий ключ, відкрийте Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
-        content.addView(label("ВІДКРИТИ LAPKA ДЛЯ СТВОРЕННЯ КЛЮЧА ↗", 14f, 0xFFFFD166.toInt()).apply {
+        content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
+        content.addView(label("ВІДКРИТИ КАБІНЕТ LAPKA · ВХІД ЧЕРЕЗ TELEGRAM ↗", 14f, 0xFFFFD166.toInt()).apply {
             setPadding(0, dp(10), 0, dp(10))
             paint.isUnderlineText = true
             setOnClickListener {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lapka.help/")))
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://api.lapka.help/")))
             }
         })
         content.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
