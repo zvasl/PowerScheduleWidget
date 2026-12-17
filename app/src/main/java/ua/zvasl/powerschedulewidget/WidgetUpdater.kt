@@ -32,17 +32,26 @@ object WidgetUpdater {
             R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
+        val compact = widgetLayout == R.layout.widget_schedule_compact
         val scalePrefs = SecureStore.prefs(context)
         fun scale(key: String): Float = scalePrefs.getInt(key, 100).coerceIn(70, 150) / 100f
+        val titleBase = if (compact) 20f else 23f
+        val tabsBase = if (compact) 15f else 17f
+        val dateBase = if (compact) 15f else 17f
+        val statusBase = if (compact) 19f else 28f
+        val subtitleBase = if (compact) 12f else 15f
+        val intervalsBase = if (compact) 12f else 15f
+        val updatedBase = if (compact) 10f else 12f
+        val pillBase = if (compact) 15f else 18f
 
-        views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, 16f * scale("scale_title"))
-        views.setTextViewTextSize(R.id.widget_today, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
-        views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
-        views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, 12f * scale("scale_date"))
-        views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, 14f * scale("scale_status"))
-        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_status"))
-        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_intervals"))
-        views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, 8f * scale("scale_updated"))
+        views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, titleBase * scale("scale_title"))
+        views.setTextViewTextSize(R.id.widget_today, android.util.TypedValue.COMPLEX_UNIT_SP, tabsBase * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, tabsBase * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, dateBase * scale("scale_date"))
+        views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
+        views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_icon, "setScaleX", scale("scale_refresh_icon"))
@@ -117,7 +126,7 @@ object WidgetUpdater {
                 intervals.forEach { interval ->
                     val pill = RemoteViews(context.packageName, R.layout.widget_interval_item)
                     pill.setTextViewText(R.id.widget_interval_text, interval)
-                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f * scale("scale_intervals"))
+                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, 18f * scale("scale_intervals"))
                     views.addView(R.id.widget_interval_container, pill)
                 }
             }
