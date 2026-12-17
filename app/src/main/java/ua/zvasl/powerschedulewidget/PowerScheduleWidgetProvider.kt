@@ -18,14 +18,17 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == WidgetUpdater.ACTION_TODAY || intent.action == WidgetUpdater.ACTION_TOMORROW) {
-            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                SecureStore.prefs(context).edit()
-                    .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
-                    .apply()
-                ScheduleRefreshWorker.runNow(context)
+        when (intent.action) {
+            WidgetUpdater.ACTION_TODAY, WidgetUpdater.ACTION_TOMORROW -> {
+                val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    SecureStore.prefs(context).edit()
+                        .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
+                        .apply()
+                    ScheduleRefreshWorker.runNow(context)
+                }
             }
+            WidgetUpdater.ACTION_REFRESH -> ScheduleRefreshWorker.runNow(context)
         }
     }
 

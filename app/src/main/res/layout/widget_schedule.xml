@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="13dp"
+    android:padding="12dp"
     android:background="@drawable/widget_card_inset">
 
     <LinearLayout
@@ -12,7 +12,6 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
         <TextView
             android:layout_width="24dp"
             android:layout_height="wrap_content"
@@ -20,7 +19,6 @@
             android:textColor="#FFFFD166"
             android:textSize="25sp"
             android:textStyle="bold" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -41,7 +39,6 @@
                 android:textColor="#FFB8BBC2"
                 android:textSize="10sp" />
         </LinearLayout>
-
         <TextView
             android:id="@+id/widget_queue"
             android:layout_width="wrap_content"
@@ -116,11 +113,10 @@
         android:layout_marginTop="7dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1.05"
+            android:layout_weight="0.9"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <TextView
@@ -136,7 +132,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
@@ -145,7 +141,7 @@
                     android:layout_height="wrap_content"
                     android:text="Є СВІТЛО"
                     android:textColor="#FF53D58A"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/widget_status_subtitle"
@@ -153,22 +149,20 @@
                     android:layout_height="wrap_content"
                     android:text="Зараз світло є"
                     android:textColor="#FFB8BBC2"
-                    android:textSize="10sp" />
+                    android:textSize="9sp" />
             </LinearLayout>
         </LinearLayout>
-
         <TextView
             android:layout_width="1dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="7dp"
-            android:layout_marginEnd="9dp"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="7dp"
             android:background="#555B6670"
             android:text="" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_weight="1.1"
             android:gravity="center_vertical"
             android:orientation="vertical">
             <TextView
@@ -177,10 +171,10 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/widget_outage_pill"
                 android:gravity="center"
-                android:padding="5dp"
+                android:padding="4dp"
                 android:text="12:00 – 15:30"
                 android:textColor="#FFFF7B80"
-                android:textSize="11sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_interval_2"
@@ -189,10 +183,10 @@
                 android:layout_marginTop="5dp"
                 android:background="@drawable/widget_outage_pill"
                 android:gravity="center"
-                android:padding="5dp"
+                android:padding="4dp"
                 android:text="17:30 – 22:00"
                 android:textColor="#FFFF7B80"
-                android:textSize="11sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_intervals"
@@ -201,7 +195,7 @@
                 android:gravity="center"
                 android:text="Відключень немає"
                 android:textColor="#FFB8BBC2"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -224,14 +218,37 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="◷  Оновлено: —"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="◷ Оновлено: —"
             android:textColor="#FF9EA3AD"
-            android:textSize="9sp" />
+            android:textSize="8sp" />
         <TextView
+            android:id="@+id/widget_refresh_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ⓘ  Дані можуть змінюватися"
+            android:layout_marginStart="5dp"
+            android:layout_marginEnd="5dp"
+            android:background="@drawable/widget_queue_badge"
+            android:paddingStart="7dp"
+            android:paddingEnd="7dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:gravity="center"
+            android:text="↻ Оновити"
+            android:textColor="#FFFFD166"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:contentDescription="Оновити графік" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="ⓘ Дані можуть змінюватися"
             android:textColor="#FF9EA3AD"
-            android:textSize="9sp" />
+            android:textSize="8sp" />
     </LinearLayout>
 </LinearLayout>

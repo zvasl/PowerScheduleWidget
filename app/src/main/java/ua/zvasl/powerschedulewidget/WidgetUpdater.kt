@@ -14,6 +14,7 @@ import java.util.Locale
 object WidgetUpdater {
     const val ACTION_TODAY = "ua.zvasl.powerschedulewidget.SHOW_TODAY"
     const val ACTION_TOMORROW = "ua.zvasl.powerschedulewidget.SHOW_TOMORROW"
+    const val ACTION_REFRESH = "ua.zvasl.powerschedulewidget.REFRESH"
 
     fun render(context: Context, data: ScheduleData?, error: String? = null) {
         val manager = AppWidgetManager.getInstance(context)
@@ -31,6 +32,7 @@ object WidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_root, openIntent)
         views.setOnClickPendingIntent(R.id.widget_today, actionIntent(context, id, ACTION_TODAY))
         views.setOnClickPendingIntent(R.id.widget_tomorrow, actionIntent(context, id, ACTION_TOMORROW))
+        views.setOnClickPendingIntent(R.id.widget_refresh_button, actionIntent(context, id, ACTION_REFRESH))
 
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
@@ -94,7 +96,7 @@ object WidgetUpdater {
                     views.setViewVisibility(R.id.widget_interval_2, View.GONE)
                 }
             }
-            views.setTextViewText(R.id.widget_updated, "◷  Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
+            views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
         }
 
         if (tomorrow) {
@@ -117,8 +119,11 @@ object WidgetUpdater {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         }
         return PendingIntent.getBroadcast(
-            context, id * 31 + if (action == ACTION_TODAY) 1 else 2, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            context, id * 31 + when (action) {
+                ACTION_TODAY -> 1
+                ACTION_TOMORROW -> 2
+                else -> 3
+            }, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 }

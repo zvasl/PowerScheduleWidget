@@ -11,7 +11,7 @@
         <receiver
             android:name=".PowerScheduleWidgetProvider"
             android:exported="true"
-            android:label="">
+            android:label=" ">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
