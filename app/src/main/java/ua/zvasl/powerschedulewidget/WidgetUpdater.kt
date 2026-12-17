@@ -36,10 +36,15 @@ object WidgetUpdater {
             context, id, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_root, openIntent)
+        views.setOnClickPendingIntent(R.id.widget_header, openIntent)
         views.setOnClickPendingIntent(R.id.widget_today, actionIntent(context, id, ACTION_TODAY))
         views.setOnClickPendingIntent(R.id.widget_tomorrow, actionIntent(context, id, ACTION_TOMORROW))
         views.setOnClickPendingIntent(R.id.widget_refresh_button, actionIntent(context, id, ACTION_REFRESH))
+        val minHeightDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+        if (minHeightDp > minWidthDp) {
+            views.setTextViewText(R.id.widget_refresh_button, "⟳")
+            views.setTextViewTextSize(R.id.widget_refresh_button, android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+        }
 
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
