@@ -45,26 +45,26 @@ class MainActivity : Activity() {
         content.addView(label("API-КЛЮЧ LAPKA",13f,0xFFFFD166.toInt()))
         keyInput = EditText(this).apply {
             hint = "Вставте ключ lpk_live_…"
-            hintTextColor = 0xFF9EA3AD.toInt()
+            setHintTextColor(0xFF9EA3AD.toInt())
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(Color.WHITE)
             textSize = 16f
             setSingleLine(true)
         }
         content.addView(keyInput, LinearLayout.LayoutParams(-1,56))
-        val keySaved = SecureStore.apiKey(this).isNotBlank()
+        val keySaved = SecureStore.apiKey(this).orEmpty().isNotBlank()
         content.addView(label(if (keySaved) "API-ключ уже збережено на цьому телефоні. Введіть новий лише для заміни." else "API-ключ ще не додано.",12f,0xFF9EA3AD.toInt()))
         content.addView(label("Код області API",13f,0xFFB8BBC2.toInt()))
         regionInput = EditText(this).apply {
             setText(prefs.getString("region_slug","ternopil").orEmpty().ifBlank { "ternopil" })
-            hint = "Наприклад: ternopil"; hintTextColor = 0xFF9EA3AD.toInt()
+            hint = "Наприклад: ternopil"; setHintTextColor(0xFF9EA3AD.toInt())
             setTextColor(Color.WHITE); textSize = 16f; setSingleLine(true)
         }
         content.addView(regionInput, LinearLayout.LayoutParams(-1,52))
         content.addView(label("Черга",13f,0xFFB8BBC2.toInt()))
         queueInput = EditText(this).apply {
             setText(prefs.getString("queue_id","3.1").orEmpty().ifBlank { "3.1" })
-            hint = "Наприклад: 3.1"; hintTextColor = 0xFF9EA3AD.toInt()
+            hint = "Наприклад: 3.1"; setHintTextColor(0xFF9EA3AD.toInt())
             setTextColor(Color.WHITE); textSize = 16f; setSingleLine(true)
         }
         content.addView(queueInput, LinearLayout.LayoutParams(-1,52))
