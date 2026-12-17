@@ -36,7 +36,7 @@ object WidgetUpdater {
             context, id, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_header, openIntent)
+        views.setOnClickPendingIntent(R.id.widget_settings_button, openIntent)
         views.setOnClickPendingIntent(R.id.widget_today, actionIntent(context, id, ACTION_TODAY))
         views.setOnClickPendingIntent(R.id.widget_tomorrow, actionIntent(context, id, ACTION_TOMORROW))
         views.setOnClickPendingIntent(R.id.widget_refresh_button, actionIntent(context, id, ACTION_REFRESH))
