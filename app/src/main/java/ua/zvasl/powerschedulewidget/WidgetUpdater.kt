@@ -40,7 +40,7 @@ object WidgetUpdater {
             views.setTextColor(R.id.widget_status, 0xFFFFD166.toInt())
             views.setTextViewText(R.id.widget_status_subtitle, error ?: "Відкрийте застосунок для перевірки")
             views.setTextViewText(R.id.widget_status_icon, "!")
-            views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle)
+            views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle_yellow)
             views.setTextViewText(R.id.widget_interval_1, "")
             views.setTextViewText(R.id.widget_interval_2, "")
             views.setViewVisibility(R.id.widget_interval_1, View.GONE)
@@ -61,13 +61,13 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widget_status_subtitle,
                     if (data.tomorrowPublished) "Опублікований графік" else "Очікуємо на графік")
                 views.setTextViewText(R.id.widget_status_icon, "↗")
-                views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle)
+                views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle_yellow)
             } else {
                 views.setTextViewText(R.id.widget_status, if (data.isOffNow) "НЕМАЄ СВІТЛА" else "Є СВІТЛО")
                 views.setTextColor(R.id.widget_status, if (data.isOffNow) 0xFFFF5B62.toInt() else 0xFF53D58A.toInt())
                 views.setTextViewText(R.id.widget_status_subtitle, if (data.isOffNow) "Зараз світла немає" else "Зараз світло є")
                 views.setTextViewText(R.id.widget_status_icon, if (data.isOffNow) "×" else "✓")
-                views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle)
+                views.setInt(R.id.widget_status_icon, "setBackgroundResource", if (data.isOffNow) R.drawable.widget_status_circle_red else R.drawable.widget_status_circle)
             }
 
             val intervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
