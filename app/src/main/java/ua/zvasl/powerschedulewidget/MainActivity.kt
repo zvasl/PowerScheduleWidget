@@ -138,7 +138,15 @@ class MainActivity : Activity() {
 
         content.addView(Button(this).apply { text = "Зберегти налаштування"; setOnClickListener { saveSettings() } })
         content.addView(Button(this).apply { text = "Оновити зараз"; setOnClickListener { saveSettings(); refresh() } })
-        content.addView(label("Створіть ключ у кабінеті Lapka після входу через Telegram. Не надсилайте його в чат.", 12f, 0xFF9EA3AD.toInt()))
+        content.addView(label("Щоб отримати особистий ключ, відкрийте Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
+        content.addView(label("ВІДКРИТИ LAPKA ДЛЯ СТВОРЕННЯ КЛЮЧА ↗", 14f, 0xFFFFD166.toInt()).apply {
+            setPadding(0, dp(10), 0, dp(10))
+            paint.isUnderlineText = true
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lapka.help/")))
+            }
+        })
+        content.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -198,6 +206,7 @@ class MainActivity : Activity() {
             .putInt("refresh_minutes", mins)
             .apply()
         ScheduleRefreshWorker.enqueue(this)
+        ScheduleRefreshWorker.runNow(this)
         keyInput.text.clear()
         Toast.makeText(this, "Налаштування збережено", Toast.LENGTH_SHORT).show()
     }
