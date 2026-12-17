@@ -52,7 +52,7 @@
             android:id="@+id/widget_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_queue_badge_design2_bright"
+            android:background="@drawable/widget_queue_badge_bright_design2"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:paddingTop="6dp"
