@@ -173,8 +173,7 @@ class MainActivity : Activity() {
 
         addScaleSettings(content)
 
-        content.addView(Button(this).apply { text = "Зберегти налаштування"; setOnClickListener { saveSettings() } })
-        content.addView(Button(this).apply { text = "Оновити зараз"; setOnClickListener { saveSettings(); refresh() } })
+        content.addView(Button(this).apply { text = "Зберегти"; setOnClickListener { saveSettings() } })
         content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
         content.addView(label("ВІДКРИТИ КАБІНЕТ LAPKA · ВХІД ЧЕРЕЗ TELEGRAM ↗", 14f, 0xFFFFD166.toInt()).apply {
             setPadding(0, dp(10), 0, dp(10))
@@ -267,24 +266,58 @@ class MainActivity : Activity() {
             setPadding(0, dp(24), 0, dp(6))
         })
         content.addView(label(
-            "Налаштуйте кожен елемент окремо. Значення 100% відповідає початковому вигляду версії 0.7.21.",
+            "Загальний масштаб змінює всі елементи. За потреби нижче можна відкоригувати кожен окремо.",
             12f, 0xFFB8BBC2.toInt()
         ))
 
-        data class ScaleControl(val key: String, val title: String, val base: Int)
+        data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
-            ScaleControl("scale_title", "Назва «Графік відключень»", 100),
-            ScaleControl("scale_tabs", "Вкладки «Сьогодні / Завтра»", 100),
-            ScaleControl("scale_date", "Дата", 100),
-            ScaleControl("scale_status", "Статус «Є світло / Немає світла»", 100),
-            ScaleControl("scale_intervals", "Години відключень", 100),
-            ScaleControl("scale_updated", "Час останнього оновлення", 100),
-            ScaleControl("scale_refresh_button", "Кнопка «Оновити»", 100),
-            ScaleControl("scale_refresh_icon", "Іконка оновлення", 100),
-            ScaleControl("scale_settings_icon", "Іконка налаштувань", 100)
+            ScaleControl("scale_title", "Назва «Графік відключень»"),
+            ScaleControl("scale_tabs", "Вкладки «Сьогодні / Завтра»"),
+            ScaleControl("scale_date", "Дата"),
+            ScaleControl("scale_status", "Статус «Є світло / Немає світла»"),
+            ScaleControl("scale_intervals", "Години відключень"),
+            ScaleControl("scale_updated", "Час останнього оновлення"),
+            ScaleControl("scale_refresh_button", "Кнопка «Оновити»"),
+            ScaleControl("scale_refresh_icon", "Іконка оновлення"),
+            ScaleControl("scale_settings_icon", "Іконка налаштувань")
         )
         val prefs = SecureStore.prefs(this)
         val bars = mutableListOf<Pair<SeekBar, TextView>>()
+        val globalValue = label("${prefs.getInt("scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
+        content.addView(label("Загальний масштаб", 14f, Color.WHITE).apply {
+            setPadding(0, dp(12), 0, dp(2))
+        })
+        content.addView(globalValue)
+        fun updateGlobalValueColor() {
+            val global = prefs.getInt("scale_all", 100)
+            val matches = controls.all { prefs.getInt(it.key, 100) == global }
+            globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
+        }
+        val globalSeek = SeekBar(this).apply {
+            max = 80
+            progress = prefs.getInt("scale_all", 100).coerceIn(70, 150) - 70
+            contentDescription = "Загальний масштаб"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                    globalValue.text = "${progress + 70}%"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar) {
+                    val value = seekBar.progress + 70
+                    val editor = prefs.edit().putInt("scale_all", value)
+                    controls.forEach { editor.putInt(it.key, value) }
+                    editor.apply()
+                    bars.forEach { (bar, text) ->
+                        bar.progress = value - 70
+                        text.text = "${value}%"
+                    }
+                    updateGlobalValueColor()
+                    WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                }
+            })
+        }
+        content.addView(globalSeek, LinearLayout.LayoutParams(-1, dp(42)))
 
         controls.forEach { control ->
             content.addView(label(control.title, 14f, Color.WHITE).apply {
@@ -294,7 +327,7 @@ class MainActivity : Activity() {
             content.addView(valueLabel)
             val seek = SeekBar(this).apply {
                 max = 80
-                progress = (prefs.getInt(control.key, 100).coerceIn(70, 150) - 70)
+                progress = prefs.getInt(control.key, 100).coerceIn(70, 150) - 70
                 contentDescription = control.title
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -303,6 +336,7 @@ class MainActivity : Activity() {
                     override fun onStartTrackingTouch(seekBar: SeekBar) {}
                     override fun onStopTrackingTouch(seekBar: SeekBar) {
                         prefs.edit().putInt(control.key, seekBar.progress + 70).apply()
+                        updateGlobalValueColor()
                         WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
                     }
                 })
@@ -310,19 +344,23 @@ class MainActivity : Activity() {
             bars.add(seek to valueLabel)
             content.addView(seek, LinearLayout.LayoutParams(-1, dp(42)))
         }
+        updateGlobalValueColor()
 
         content.addView(Button(this).apply {
-            text = "Скинути масштаб до вигляду 0.7.21"
+            text = "Скинути налаштування"
             setOnClickListener {
-                val editor = prefs.edit()
+                val editor = prefs.edit().putInt("scale_all", 100)
                 controls.forEach { editor.putInt(it.key, 100) }
                 editor.apply()
+                globalSeek.progress = 30
+                globalValue.text = "100%"
                 bars.forEach { (seek, value) ->
                     seek.progress = 30
                     value.text = "100%"
                 }
+                updateGlobalValueColor()
                 WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
-                Toast.makeText(this@MainActivity, "Початковий масштаб 0.7.21 відновлено", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Масштаб скинуто до 100%", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -347,7 +385,7 @@ class MainActivity : Activity() {
         ScheduleRefreshWorker.enqueue(this)
         ScheduleRefreshWorker.runNow(this)
         keyInput.text.clear()
-        Toast.makeText(this, "Налаштування збережено", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Налаштування збережено, віджет оновлюється", Toast.LENGTH_SHORT).show()
     }
 
     private fun refresh() {
