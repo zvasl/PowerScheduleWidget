@@ -1,6 +1,9 @@
 package ua.zvasl.powerschedulewidget
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -161,6 +164,14 @@ class MainActivity : Activity() {
 
         currentData = ScheduleRepository.cached(this)
         if (currentData != null) showData()
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("notification_permission_requested", false)
+        ) {
+            prefs.edit().putBoolean("notification_permission_requested", true).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 5102)
+        }
     }
 
     override fun onResume() {
