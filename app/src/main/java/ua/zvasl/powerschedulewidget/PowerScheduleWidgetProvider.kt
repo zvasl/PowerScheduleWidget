@@ -11,7 +11,8 @@ import java.util.concurrent.TimeUnit
 
 class PowerScheduleWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { WidgetUpdater.renderOne(context, manager, it, null, "Оновлюємо графік…") }
+        val cached = ScheduleRepository.cached(context)
+        ids.forEach { WidgetUpdater.renderOne(context, manager, it, cached, if (cached == null) "Завантажуємо перші дані…" else null) }
         ScheduleRefreshWorker.enqueue(context)
         ScheduleRefreshWorker.runNow(context)
     }
@@ -51,7 +52,12 @@ class ScheduleRefreshWorker(
         WidgetUpdater.render(applicationContext, data)
         Result.success()
     } catch (e: Exception) {
-        WidgetUpdater.render(applicationContext, null, e.message ?: "Не вдалося оновити графік")
+        val cached = ScheduleRepository.cached(applicationContext)
+        if (cached != null) {
+            WidgetUpdater.render(applicationContext, cached)
+        } else {
+            WidgetUpdater.render(applicationContext, null, e.message ?: "Не вдалося оновити графік")
+        }
         Result.retry()
     }
 
