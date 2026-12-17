@@ -3,75 +3,232 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#E60B0D12"
     android:orientation="vertical"
-    android:padding="14dp">
-
-    <TextView
-        android:id="@+id/widget_queue"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="ТЕРНОПІЛЬСЬКА ОБЛАСТЬ · ЧЕРГА 3.1"
-        android:textColor="#FFFFD166"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="7dp"
-        android:text="ЗАВАНТАЖЕННЯ…"
-        android:textColor="#FFFFD166"
-        android:textSize="21sp"
-        android:textStyle="bold" />
+    android:padding="13dp"
+    android:background="@drawable/widget_card">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp"
-        android:layout_marginTop="7dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:text="ϟ"
+            android:textColor="#FFFFD166"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Графік відключень"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/widget_region"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Тернопільська область"
+                android:textColor="#FFB8BBC2"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_queue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_queue_badge"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:text="Черга 3.1"
+            android:textColor="#FFFFD166"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/widget_tabs_bg"
+        android:orientation="horizontal"
+        android:padding="2dp">
         <TextView
             android:id="@+id/widget_today"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:background="@drawable/widget_tab_active"
             android:gravity="center"
-            android:text="СЬОГОДНІ"
+            android:text="▣  Сьогодні"
             android:textColor="#FFFFFFFF"
             android:textSize="11sp"
-            android:textStyle="bold"
-            android:background="#FF343943" />
-
+            android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_tomorrow"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="ЗАВТРА"
+            android:text="▣  Завтра"
             android:textColor="#FF9EA3AD"
             android:textSize="11sp"
-            android:textStyle="bold"
-            android:background="#FF191C22" />
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/widget_intervals"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <View
+            android:layout_width="3dp"
+            android:layout_height="16dp"
+            android:background="#FF53D58A" />
+        <TextView
+            android:id="@+id/widget_day_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:text="Сьогодні"
+            android:textColor="#FFE7E8EC"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:paddingTop="9dp"
-        android:text="Графік відключень"
-        android:textColor="#FFE7E8EC"
-        android:textSize="13sp" />
+        android:layout_marginTop="7dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-    <TextView
-        android:id="@+id/widget_updated"
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.05"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/widget_status_icon"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/widget_status_circle"
+                android:gravity="center"
+                android:text="✓"
+                android:textColor="#FFFFFFFF"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/widget_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Є СВІТЛО"
+                    android:textColor="#FF53D58A"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/widget_status_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Зараз світло є"
+                    android:textColor="#FFB8BBC2"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="7dp"
+            android:layout_marginEnd="9dp"
+            android:background="#555B6670" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/widget_interval_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_outage_pill"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="12:00 – 15:30"
+                android:textColor="#FFFF7B80"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/widget_interval_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/widget_outage_pill"
+                android:gravity="center"
+                android:padding="5dp"
+                android:text="17:30 – 22:00"
+                android:textColor="#FFFF7B80"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/widget_intervals"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="Відключень немає"
+                android:textColor="#FFB8BBC2"
+                android:textSize="10sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:background="#445B6670" />
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="6dp"
-        android:textColor="#FF9EA3AD"
-        android:textSize="10sp" />
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/widget_updated"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="◷  Оновлено: —"
+            android:textColor="#FF9EA3AD"
+            android:textSize="9sp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ⓘ  Дані можуть змінюватися"
+            android:textColor="#FF9EA3AD"
+            android:textSize="9sp" />
+    </LinearLayout>
 </LinearLayout>
