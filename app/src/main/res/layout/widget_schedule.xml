@@ -200,28 +200,35 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:gravity="start"
             android:singleLine="true"
             android:ellipsize="end"
             android:text="◷ Оновлено: —"
             android:textColor="#FF9EA3AD"
             android:textSize="8sp" />
-        <TextView
-            android:id="@+id/widget_refresh_button"
-            android:layout_width="wrap_content"
+        <FrameLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
-            android:layout_marginEnd="5dp"
-            android:background="@drawable/widget_queue_badge"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:gravity="center"
-            android:text="↻ Оновити"
-            android:textColor="#FFFFD166"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:contentDescription="Оновити графік" />
+            android:layout_weight="1"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp">
+            <TextView
+                android:id="@+id/widget_refresh_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/widget_queue_badge"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:gravity="center"
+                android:text="↻ Оновити"
+                android:textColor="#FFFFD166"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:contentDescription="Оновити графік" />
+        </FrameLayout>
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
