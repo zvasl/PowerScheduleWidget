@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     private fun label(value:String,size:Float,color:Int)=TextView(this).apply { text=value; textSize=size; setTextColor(color); setPadding(0,5,0,5) }
 
     private fun saveSettings() {
-        SecureStore.saveApiKey(this,keyInput.text.toString())
+        if (keyInput.text.toString().isNotBlank()) SecureStore.saveApiKey(this,keyInput.text.toString())
         val mins=listOf(15,30,60,120)[intervalSpinner.selectedItemPosition]
         SecureStore.prefs(this).edit().putString("region_slug",regionInput.text.toString().trim().ifBlank{"ternopil"})
             .putString("queue_id",queueInput.text.toString().trim().ifBlank{"3.1"}).putInt("refresh_minutes",mins).apply()
