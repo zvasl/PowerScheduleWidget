@@ -1,6 +1,7 @@
 package ua.zvasl.powerschedulewidget
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -29,6 +30,9 @@ class MainActivity : Activity() {
     private lateinit var intervalsView: TextView
     private lateinit var updatedView: TextView
     private lateinit var keyStatusView: TextView
+    private lateinit var notificationSwitch: Switch
+    private lateinit var notificationStatusView: TextView
+    private lateinit var notificationSettingsButton: Button
     private var currentData: ScheduleData? = null
     private var showingTomorrow = false
 
@@ -141,6 +145,32 @@ class MainActivity : Activity() {
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
+        content.addView(label("Сповіщення", 16f, Color.WHITE).apply { setPadding(0, dp(18), 0, dp(6)) })
+        notificationSwitch = Switch(this).apply {
+            text = "Сповіщати про зміни графіка"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            isChecked = prefs.getBoolean("notifications_enabled", true)
+            setOnCheckedChangeListener { _, enabled ->
+                SecureStore.prefs(this@MainActivity).edit()
+                    .putBoolean("notifications_enabled", enabled).apply()
+                updateNotificationPermissionUi()
+            }
+        }
+        content.addView(notificationSwitch)
+        notificationStatusView = label("", 12f, 0xFFFFD166.toInt())
+        content.addView(notificationStatusView)
+        notificationSettingsButton = Button(this).apply {
+            text = "Відкрити налаштування дозволів"
+            setOnClickListener {
+                val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+                startActivity(intent)
+            }
+        }
+        content.addView(notificationSettingsButton)
+
         content.addView(Button(this).apply { text = "Зберегти налаштування"; setOnClickListener { saveSettings() } })
         content.addView(Button(this).apply { text = "Оновити зараз"; setOnClickListener { saveSettings(); refresh() } })
         content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
@@ -164,6 +194,7 @@ class MainActivity : Activity() {
 
         currentData = ScheduleRepository.cached(this)
         if (currentData != null) showData()
+        updateNotificationPermissionUi()
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
@@ -176,7 +207,23 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
         refresh()
+    }
+
+    private fun updateNotificationPermissionUi() {
+        val enabled = SecureStore.prefs(this).getBoolean("notifications_enabled", true)
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val permissionGranted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notificationsAllowed = permissionGranted && manager.areNotificationsEnabled()
+        notificationStatusView.text = when {
+            !enabled -> "Сповіщення вимкнені в додатку."
+            !notificationsAllowed -> "Немає дозволу на сповіщення. Увімкніть його в налаштуваннях Android."
+            else -> "Сповіщення дозволені. Ви отримаєте повідомлення, якщо графік зміниться."
+        }
+        notificationStatusView.setTextColor(if (enabled && !notificationsAllowed) 0xFFFFD166.toInt() else 0xFF9EA3AD.toInt())
+        notificationSettingsButton.visibility = if (enabled && !notificationsAllowed) View.VISIBLE else View.GONE
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

@@ -75,8 +75,9 @@ class ScheduleRefreshWorker(
     override suspend fun doWork(): Result = try {
         val previous = ScheduleRepository.cached(applicationContext)
         val data = ScheduleRepository.fetch(applicationContext)
-        if (inputData.getBoolean("automatic_update", false) && previous != null &&
-            scheduleChanged(previous, data)
+        if (inputData.getBoolean("automatic_update", false) &&
+            SecureStore.prefs(applicationContext).getBoolean("notifications_enabled", true) &&
+            previous != null && scheduleChanged(previous, data)
         ) {
             notifyScheduleChanged(data)
         }
