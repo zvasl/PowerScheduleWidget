@@ -44,8 +44,8 @@ The API and schedules are provided "as is"; check the official operator page for
 
 ## App version
 
-- Version name: `0.7.2`
-- Android version code: `9` (incremented for each release build).
+- Version name: `0.7.3`
+- Android version code: `10` (incremented for each release build).
 
 ## Build
 
