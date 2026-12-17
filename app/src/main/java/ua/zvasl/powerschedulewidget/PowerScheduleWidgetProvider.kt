@@ -51,6 +51,18 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                     SecureStore.prefs(context).edit()
                         .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
                         .apply()
+
+                    // Перемальовуємо вибрану вкладку відразу з кешу, не чекаючи мережі.
+                    // Після цього запускаємо фонове отримання свіжого розкладу з Lapka API.
+                    val manager = AppWidgetManager.getInstance(context)
+                    val cached = ScheduleRepository.cached(context)
+                    WidgetUpdater.renderOne(
+                        context,
+                        manager,
+                        id,
+                        cached,
+                        if (cached == null) "Завантажуємо перші дані…" else null
+                    )
                     ScheduleRefreshWorker.runNow(context)
                 }
             }
