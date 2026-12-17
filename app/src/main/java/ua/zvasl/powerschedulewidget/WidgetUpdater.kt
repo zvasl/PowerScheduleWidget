@@ -32,6 +32,23 @@ object WidgetUpdater {
             R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
+        val scalePrefs = SecureStore.prefs(context)
+        fun scale(key: String): Float = scalePrefs.getInt(key, 100).coerceIn(70, 150) / 100f
+
+        views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, 16f * scale("scale_title"))
+        views.setTextViewTextSize(R.id.widget_today, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * scale("scale_tabs"))
+        views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, 12f * scale("scale_date"))
+        views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, 14f * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_status"))
+        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * scale("scale_intervals"))
+        views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, 8f * scale("scale_updated"))
+        views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
+        views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
+        views.setFloat(R.id.widget_refresh_icon, "setScaleX", scale("scale_refresh_icon"))
+        views.setFloat(R.id.widget_refresh_icon, "setScaleY", scale("scale_refresh_icon"))
+        views.setFloat(R.id.widget_settings_button, "setScaleX", scale("scale_settings_icon"))
+        views.setFloat(R.id.widget_settings_button, "setScaleY", scale("scale_settings_icon"))
         val openIntent = PendingIntent.getActivity(
             context, id, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -100,6 +117,7 @@ object WidgetUpdater {
                 intervals.forEach { interval ->
                     val pill = RemoteViews(context.packageName, R.layout.widget_interval_item)
                     pill.setTextViewText(R.id.widget_interval_text, interval)
+                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, 13f * scale("scale_intervals"))
                     views.addView(R.id.widget_interval_container, pill)
                 }
             }
