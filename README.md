@@ -41,6 +41,11 @@ OpenAPI: https://api.lapka.help/openapi.json
 
 The API and schedules are provided "as is"; check the official operator page for critical decisions.
 
+## App version
+
+- Version name: `0.7.1`
+- Android version code: `8` (incremented for each release build).
+
 ## Build
 
 GitHub Actions builds a debug APK with JDK 17 and Android SDK platform 35. The APK is a development build until the current workflow completes and the app is tested on a real device.
