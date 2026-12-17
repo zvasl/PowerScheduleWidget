@@ -44,6 +44,8 @@ object WidgetUpdater {
         if (minHeightDp > minWidthDp) {
             views.setTextViewText(R.id.widget_refresh_button, "⟳")
             views.setTextViewTextSize(R.id.widget_refresh_button, android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            views.setInt(R.id.widget_refresh_button, "setBackgroundColor", android.graphics.Color.TRANSPARENT)
+            views.setViewPadding(R.id.widget_refresh_button, 0, 0, 0, 0)
         }
 
         if (data == null) {
