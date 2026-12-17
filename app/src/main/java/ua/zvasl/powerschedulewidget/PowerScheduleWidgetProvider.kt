@@ -7,7 +7,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.work.workDataOf
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -124,12 +123,12 @@ class ScheduleRefreshWorker(
             android.content.Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, channelId)
+        val notification = android.app.Notification.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("PowerScheduleWidget")
             .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(message))
+            .setPriority(android.app.Notification.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp)
             .build()
