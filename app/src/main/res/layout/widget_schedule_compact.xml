@@ -58,7 +58,7 @@
             android:paddingTop="5dp"
             android:paddingBottom="5dp"
             android:text="Черга 3.1"
-            android:textColor="#FFFFD166"
+            android:textColor="#FF302817"
             android:textSize="10sp"
             android:textStyle="bold" />
         <TextView
