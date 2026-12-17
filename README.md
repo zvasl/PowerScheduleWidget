@@ -1,20 +1,45 @@
 # PowerScheduleWidget
 
-Android app and home-screen widget for electricity outage schedules.
+Android app and home-screen widget for electricity outage schedules, using the Lapka Developer API as its only schedule source.
 
-## Current status
+## Implemented in the current development branch
 
-- Initial Android Gradle project scaffold.
-- GitHub Actions workflow builds a debug APK and uploads it as an artifact.
-- Lapka API integration, encrypted per-user API-key storage, widget provider, schedule rendering, and refresh scheduling are still to be implemented.
+- Android app screen with personal API-key entry and queue settings.
+- API key encryption with AES-GCM and Android Keystore; no shared key is embedded in the APK or repository.
+- Lapka REST API v1 queue endpoint integration and parsing of live status, today/tomorrow intervals, update time and source.
+- Home-screen widget provider, dark widget layout and tap-to-open app action.
+- Periodic background refresh with WorkManager (15 / 30 / 60 / 120 minute settings).
+- Today / tomorrow display; missing tomorrow schedule is explicitly shown as unpublished.
+- Manual official operator schedule link for Ternopil region: https://poweron.toe.com.ua/
 
-## Requirements and privacy
+## Current defaults
 
-- Each user supplies their own Lapka API key in the app.
-- Never commit API keys or put a shared key in the APK.
-- Store the key locally using Android Keystore-backed encryption.
-- Lapka is the only schedule data source. The official regional outage page is a manual reference link, not a fallback API.
+- Region slug: `ternopil`
+- Operator: Ternopiloblenergo (API default operator)
+- Queue: `3.1`
+- Refresh: 30 minutes
+
+## Setup
+
+1. Sign in at https://api.lapka.help using the official Telegram bot flow.
+2. Create your own API key.
+3. Enter that key in the app settings. The key is stored locally using Android Keystore-backed AES-GCM encryption.
+4. Add the widget to the Android home screen.
+
+Never share the API key in chat, screenshots, issue reports, or GitHub commits.
+
+## API
+
+Production base URL: https://api.lapka.help
+
+Queue endpoint: `GET /v1/regions/{slug}/queues/{queue}`
+
+Authentication: `Authorization: Bearer lpk_live_...`
+
+OpenAPI: https://api.lapka.help/openapi.json
+
+The API and schedules are provided "as is"; check the official operator page for critical decisions.
 
 ## Build
 
-The GitHub Actions workflow uses JDK 17 and Android SDK platform 35 to build a debug APK.
+GitHub Actions builds a debug APK with JDK 17 and Android SDK platform 35. The APK is a development build until the current workflow completes and the app is tested on a real device.
