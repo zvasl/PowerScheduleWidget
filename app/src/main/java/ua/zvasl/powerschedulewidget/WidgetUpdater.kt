@@ -134,13 +134,13 @@ object WidgetUpdater {
         }
 
         if (tomorrow) {
-            views.setTextColor(R.id.widget_today, 0xFF9EA3AD.toInt())
+            views.setTextColor(R.id.widget_today, 0xFFE6FFEA.toInt())
             views.setTextColor(R.id.widget_tomorrow, 0xFFFFFFFF.toInt())
             views.setInt(R.id.widget_today, "setBackgroundResource", R.drawable.widget_tabs_bg)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", R.drawable.widget_tab_active)
         } else {
             views.setTextColor(R.id.widget_today, 0xFFFFFFFF.toInt())
-            views.setTextColor(R.id.widget_tomorrow, 0xFF9EA3AD.toInt())
+            views.setTextColor(R.id.widget_tomorrow, 0xFFE6FFEA.toInt())
             views.setInt(R.id.widget_today, "setBackgroundResource", R.drawable.widget_tab_active)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", R.drawable.widget_tabs_bg)
         }
