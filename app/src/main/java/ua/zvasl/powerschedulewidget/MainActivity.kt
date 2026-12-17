@@ -159,6 +159,12 @@ class MainActivity : Activity() {
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt("refresh_minutes", 30)).coerceAtLeast(0))
 
+        currentData = ScheduleRepository.cached(this)
+        if (currentData != null) showData()
+    }
+
+    override fun onResume() {
+        super.onResume()
         refresh()
     }
 
@@ -220,20 +226,27 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        statusView.text = "Оновлюємо дані Lapka…"
         executor.execute {
             try {
                 val data = ScheduleRepository.fetch(this)
                 runOnUiThread { currentData = data; showData(); WidgetUpdater.render(this, data) }
             } catch (e: Exception) {
                 runOnUiThread {
-                    statusView.text = e.message ?: "Не вдалося отримати графік"
-                    if (SecureStore.apiKey(this).isNullOrBlank()) {
-                        keyStatusView.text = "Ключ не знайдено у сховищі. Додайте його ще раз."
+                    val cached = currentData ?: ScheduleRepository.cached(this)
+                    if (cached != null) {
+                        currentData = cached
+                        showData()
+                        updatedView.text = updatedView.text.toString() + "\\nНе вдалося оновити — показано збережені дані"
+                        WidgetUpdater.render(this, cached)
+                    } else {
+                        statusView.text = e.message ?: "Не вдалося отримати графік"
+                        if (SecureStore.apiKey(this).isNullOrBlank()) {
+                            keyStatusView.text = "Ключ не знайдено у сховищі. Додайте його ще раз."
+                        }
+                        intervalsView.text = "Перевірте ключ та інтернет-з'єднання."
+                        updatedView.text = ""
+                        WidgetUpdater.render(this, null, statusView.text.toString())
                     }
-                    intervalsView.text = "Перевірте ключ та інтернет-з'єднання."
-                    updatedView.text = ""
-                    WidgetUpdater.render(this, null, statusView.text.toString())
                 }
             }
         }
