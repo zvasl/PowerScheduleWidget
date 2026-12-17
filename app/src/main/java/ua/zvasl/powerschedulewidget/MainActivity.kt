@@ -68,6 +68,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = SecureStore.prefs(this)
+        migrateScaleProfiles()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 28, 24, 24)
@@ -171,7 +172,7 @@ class MainActivity : Activity() {
         }
         content.addView(notificationSettingsButton)
 
-        addScaleSettings(content)
+        addDesignSettings(content)
 
         content.addView(Button(this).apply { text = "Зберегти"; setOnClickListener { saveSettings() } })
         content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
@@ -261,7 +262,46 @@ class MainActivity : Activity() {
         setPadding(0, 5, 0, 5)
     }
 
-    private fun addScaleSettings(content: LinearLayout) {
+    private fun migrateScaleProfiles() {
+        val prefs = SecureStore.prefs(this)
+        if (prefs.getBoolean("design_scale_profiles_migrated", false)) return
+        val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
+            "scale_intervals", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+        val editor = prefs.edit()
+        keys.forEach { key ->
+            val target = "design1_$key"
+            if (!prefs.contains(target) && prefs.contains(key)) editor.putInt(target, prefs.getInt(key, 100))
+        }
+        editor.putBoolean("design_scale_profiles_migrated", true).apply()
+    }
+
+    private fun addDesignSettings(content: LinearLayout) {
+        content.addView(label("Дизайн віджета", 19f, Color.WHITE).apply { setPadding(0, dp(24), 0, dp(6)) })
+        content.addView(label("Виберіть оформлення. Для кожного дизайну масштаби зберігаються окремо.", 12f, 0xFFB8BBC2.toInt()))
+        val prefs = SecureStore.prefs(this)
+        val selector = Spinner(this).apply { adapter = spinnerAdapter(listOf("Design1", "Design2")); background = fieldBackground(); minimumHeight = dp(54) }
+        content.addView(selector, LinearLayout.LayoutParams(-1, dp(56)))
+        val scaleContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(scaleContainer)
+        var selected = prefs.getString("widget_design", "design1") ?: "design1"
+        if (selected != "design2") selected = "design1"
+        selector.setSelection(if (selected == "design2") 1 else 0)
+        fun renderScaleProfile() { scaleContainer.removeAllViews(); addScaleSettings(scaleContainer, selected) }
+        renderScaleProfile()
+        selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val next = if (position == 1) "design2" else "design1"
+                if (next == selected) return
+                selected = next
+                prefs.edit().putString("widget_design", selected).apply()
+                renderScaleProfile()
+                WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                Toast.makeText(this@MainActivity, "Увімкнено ${if (selected == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    private fun addScaleSettings(content: LinearLayout, design: String) {
         content.addView(label("Масштаб елементів віджета", 19f, Color.WHITE).apply {
             setPadding(0, dp(24), 0, dp(6))
         })
@@ -272,7 +312,7 @@ class MainActivity : Activity() {
 
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
-            ScaleControl("scale_title", "Назва «Графік відключень»"),
+            ScaleControl("${design}_scale_title", "Назва «Графік відключень»"),
             ScaleControl("scale_tabs", "Вкладки «Сьогодні / Завтра»"),
             ScaleControl("scale_date", "Дата"),
             ScaleControl("scale_status", "Статус «Є світло / Немає світла»"),
@@ -284,19 +324,19 @@ class MainActivity : Activity() {
         )
         val prefs = SecureStore.prefs(this)
         val bars = mutableListOf<Pair<SeekBar, TextView>>()
-        val globalValue = label("${prefs.getInt("scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
+        val globalValue = label("${prefs.getInt("${design}_scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
         content.addView(label("Загальний масштаб", 14f, Color.WHITE).apply {
             setPadding(0, dp(12), 0, dp(2))
         })
         content.addView(globalValue)
         fun updateGlobalValueColor() {
-            val global = prefs.getInt("scale_all", 100)
+            val global = prefs.getInt("${design}_scale_all", 100)
             val matches = controls.all { prefs.getInt(it.key, 100) == global }
             globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
         }
         val globalSeek = SeekBar(this).apply {
             max = 80
-            progress = prefs.getInt("scale_all", 100).coerceIn(70, 150) - 70
+            progress = prefs.getInt("${design}_scale_all", 100).coerceIn(70, 150) - 70
             contentDescription = "Загальний масштаб"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -305,7 +345,7 @@ class MainActivity : Activity() {
                 override fun onStartTrackingTouch(seekBar: SeekBar) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar) {
                     val value = seekBar.progress + 70
-                    val editor = prefs.edit().putInt("scale_all", value)
+                    val editor = prefs.edit().putInt("${design}_scale_all", value)
                     controls.forEach { editor.putInt(it.key, value) }
                     editor.apply()
                     bars.forEach { (bar, text) ->
@@ -349,7 +389,7 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "Скинути налаштування"
             setOnClickListener {
-                val editor = prefs.edit().putInt("scale_all", 100)
+                val editor = prefs.edit().putInt("${design}_scale_all", 100)
                 controls.forEach { editor.putInt(it.key, 100) }
                 editor.apply()
                 globalSeek.progress = 30
