@@ -38,7 +38,7 @@
                 android:id="@+id/widget_title"
                 android:text="Графік відключень"
                 android:textColor="#FFFFFFFF"
-                android:textSize="38sp"
+                android:textSize="23sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_region"
@@ -52,13 +52,13 @@
             android:id="@+id/widget_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_queue_badge"
+            android:background="@drawable/widget_queue_badge_bright"
             android:paddingStart="15dp"
             android:paddingEnd="15dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
             android:text="Черга 3.1"
-            android:textColor="#FFFFD166"
+            android:textColor="#FF17130A"
             android:textSize="15sp"
             android:textStyle="bold" />
         <TextView
@@ -68,7 +68,7 @@
             android:layout_marginStart="7dp"
             android:text="⚙"
             android:textColor="#FFFFD166"
-            android:textSize="38sp"
+            android:textSize="23sp"
             android:contentDescription="Налаштування" />
     </LinearLayout>
 
