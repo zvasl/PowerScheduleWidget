@@ -39,15 +39,13 @@ object WidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_settings_button, openIntent)
         views.setOnClickPendingIntent(R.id.widget_today, actionIntent(context, id, ACTION_TODAY))
         views.setOnClickPendingIntent(R.id.widget_tomorrow, actionIntent(context, id, ACTION_TOMORROW))
-        views.setOnClickPendingIntent(R.id.widget_refresh_button, actionIntent(context, id, ACTION_REFRESH))
+        val refreshIntent = actionIntent(context, id, ACTION_REFRESH)
+        views.setOnClickPendingIntent(R.id.widget_refresh_button, refreshIntent)
+        views.setOnClickPendingIntent(R.id.widget_refresh_icon, refreshIntent)
         val minHeightDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-        if (minHeightDp > minWidthDp) {
-            views.setTextViewText(R.id.widget_refresh_button, "↻")
-            views.setTextViewTextSize(R.id.widget_refresh_button, android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
-            views.setTextColor(R.id.widget_refresh_button, 0xFFFFE066.toInt())
-            views.setInt(R.id.widget_refresh_button, "setBackgroundColor", android.graphics.Color.TRANSPARENT)
-            views.setViewPadding(R.id.widget_refresh_button, 0, 0, 0, 0)
-        }
+        val portrait = minHeightDp > minWidthDp
+        views.setViewVisibility(R.id.widget_refresh_button, if (portrait) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_refresh_icon, if (portrait) View.VISIBLE else View.GONE)
 
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
