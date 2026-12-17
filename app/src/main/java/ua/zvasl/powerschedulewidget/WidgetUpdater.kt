@@ -42,8 +42,9 @@ object WidgetUpdater {
         views.setOnClickPendingIntent(R.id.widget_refresh_button, actionIntent(context, id, ACTION_REFRESH))
         val minHeightDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
         if (minHeightDp > minWidthDp) {
-            views.setTextViewText(R.id.widget_refresh_button, "⟳")
-            views.setTextViewTextSize(R.id.widget_refresh_button, android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
+            views.setTextViewText(R.id.widget_refresh_button, "↻")
+            views.setTextViewTextSize(R.id.widget_refresh_button, android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
+            views.setTextColor(R.id.widget_refresh_button, 0xFFFFE066.toInt())
             views.setInt(R.id.widget_refresh_button, "setBackgroundColor", android.graphics.Color.TRANSPARENT)
             views.setViewPadding(R.id.widget_refresh_button, 0, 0, 0, 0)
         }
