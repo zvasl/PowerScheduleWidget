@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -15,6 +16,23 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
         ids.forEach { WidgetUpdater.renderOne(context, manager, it, cached, if (cached == null) "Завантажуємо перші дані…" else null) }
         ScheduleRefreshWorker.enqueue(context)
         ScheduleRefreshWorker.runNow(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
+        val cached = ScheduleRepository.cached(context)
+        WidgetUpdater.renderOne(
+            context,
+            manager,
+            appWidgetId,
+            cached,
+            if (cached == null) "Завантажуємо перші дані…" else null
+        )
     }
 
     override fun onReceive(context: Context, intent: Intent) {
