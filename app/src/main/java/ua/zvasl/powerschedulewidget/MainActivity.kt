@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var intervalsView: TextView
     private lateinit var updatedView: TextView
+    private lateinit var keyStatusView: TextView
     private var currentData: ScheduleData? = null
     private var showingTomorrow = false
 
@@ -107,10 +108,11 @@ class MainActivity : Activity() {
         }
         content.addView(keyInput, LinearLayout.LayoutParams(-1, dp(56)))
         val keySaved = SecureStore.apiKey(this).orEmpty().isNotBlank()
-        content.addView(label(
+        keyStatusView = label(
             if (keySaved) "Ключ уже збережено. Введіть новий лише для заміни." else "Ключ ще не додано. Натисніть поле та вставте свій ключ.",
             12f, 0xFF9EA3AD.toInt()
-        ))
+        )
+        content.addView(keyStatusView)
 
         content.addView(label("Область", 13f, 0xFFB8BBC2.toInt()))
         regionSpinner = Spinner(this).apply {
@@ -199,6 +201,12 @@ class MainActivity : Activity() {
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
         val newKey = keyInput.text.toString().trim()
         if (newKey.isNotBlank()) SecureStore.saveApiKey(this, newKey)
+        val hasSavedKey = SecureStore.apiKey(this).orEmpty().isNotBlank()
+        keyStatusView.text = if (hasSavedKey) {
+            "Ключ збережено на цьому телефоні."
+        } else {
+            "Ключ не додано. Вставте особистий ключ Lapka."
+        }
         val mins = listOf(15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         SecureStore.prefs(this).edit()
             .putString("region_slug", selectedRegion.slug)
@@ -220,6 +228,9 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     statusView.text = e.message ?: "Не вдалося отримати графік"
+                    if (SecureStore.apiKey(this).isNullOrBlank()) {
+                        keyStatusView.text = "Ключ не знайдено у сховищі. Додайте його ще раз."
+                    }
                     intervalsView.text = "Перевірте ключ та інтернет-з'єднання."
                     updatedView.text = ""
                     WidgetUpdater.render(this, null, statusView.text.toString())
