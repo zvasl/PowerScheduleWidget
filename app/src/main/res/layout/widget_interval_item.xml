@@ -7,6 +7,6 @@
     android:background="@drawable/widget_outage_pill"
     android:gravity="center"
     android:padding="4dp"
-    android:textColor="#FFFF7B80"
-    android:textSize="10sp"
+    android:textColor="#FFFFA0A4"
+    android:textSize="12sp"
     android:textStyle="bold" />
