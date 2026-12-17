@@ -11,7 +11,7 @@
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         android:orientation="vertical"
-        android:padding="9dp"
+        android:padding="10dp"
         android:background="@drawable/widget_card">
 
     <LinearLayout
@@ -21,11 +21,11 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
-            android:layout_width="24dp"
+            android:layout_width="32dp"
             android:layout_height="wrap_content"
             android:text="ϟ"
             android:textColor="#FFFFD166"
-            android:textSize="25sp"
+            android:textSize="30sp"
             android:textStyle="bold" />
         <LinearLayout
             android:layout_width="0dp"
@@ -38,7 +38,7 @@
                 android:id="@+id/widget_title"
                 android:text="Графік відключень"
                 android:textColor="#FFFFFFFF"
-                android:textSize="16sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/widget_region"
@@ -46,20 +46,20 @@
                 android:layout_height="wrap_content"
                 android:text="Тернопільська область"
                 android:textColor="#FFB8BBC2"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
         </LinearLayout>
         <TextView
             android:id="@+id/widget_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_queue_badge"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:text="Черга 3.1"
             android:textColor="#FFFFD166"
-            android:textSize="10sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_settings_button"
@@ -68,14 +68,14 @@
             android:layout_marginStart="7dp"
             android:text="⚙"
             android:textColor="#FFFFD166"
-            android:textSize="17sp"
+            android:textSize="20sp"
             android:contentDescription="Налаштування" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="34dp"
-        android:layout_marginTop="7dp"
+        android:layout_height="42dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/widget_tabs_bg"
         android:orientation="horizontal"
         android:padding="2dp">
@@ -88,7 +88,7 @@
             android:gravity="center"
             android:text="▣  Сьогодні"
             android:textColor="#FFFFFFFF"
-            android:textSize="11sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/widget_tomorrow"
@@ -98,7 +98,7 @@
             android:gravity="center"
             android:text="▣  Завтра"
             android:textColor="#FF9EA3AD"
-            android:textSize="11sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -109,8 +109,8 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
-            android:layout_width="3dp"
-            android:layout_height="16dp"
+            android:layout_width="4dp"
+            android:layout_height="20dp"
             android:background="#FF53D58A"
             android:text="" />
         <TextView
@@ -120,7 +120,7 @@
             android:layout_marginStart="7dp"
             android:text="Сьогодні"
             android:textColor="#FFE7E8EC"
-            android:textSize="12sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -138,18 +138,18 @@
             android:orientation="horizontal">
             <TextView
                 android:id="@+id/widget_status_icon"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
                 android:background="@drawable/widget_status_circle"
                 android:gravity="center"
                 android:text="✓"
                 android:textColor="#FFFFFFFF"
-                android:textSize="23sp"
+                android:textSize="30sp"
                 android:textStyle="bold" />
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
+                android:layout_marginStart="9dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
                 <TextView
@@ -158,7 +158,7 @@
                     android:layout_height="wrap_content"
                     android:text="Є СВІТЛО"
                     android:textColor="#FF53D58A"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/widget_status_subtitle"
@@ -166,7 +166,7 @@
                     android:layout_height="wrap_content"
                     android:text="Зараз світло є"
                     android:textColor="#FFB8BBC2"
-                    android:textSize="9sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
         <TextView
@@ -193,7 +193,7 @@
                 android:gravity="center"
                 android:text="Відключень немає"
                 android:textColor="#FFB8BBC2"
-                android:textSize="9sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -216,13 +216,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="0"
-            android:maxWidth="104dp"
+            android:maxWidth="130dp"
             android:gravity="start"
             android:singleLine="true"
             android:ellipsize="end"
             android:text="◷ Оновлено: —"
             android:textColor="#FFFFFFFF"
-            android:textSize="8sp" />
+            android:textSize="10sp" />
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -242,7 +242,7 @@
                 android:gravity="center"
                 android:text="↻ Оновити"
                 android:textColor="#FFFFD166"
-                android:textSize="9sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:contentDescription="Оновити графік" />
             <ImageView
@@ -265,7 +265,7 @@
             android:ellipsize="end"
             android:text="ⓘ Дані можуть змінюватися"
             android:textColor="#FFFFFFFF"
-            android:textSize="8sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>
