@@ -12,6 +12,7 @@ Android app and home-screen widget for electricity outage schedules, using the L
 - Today / tomorrow display; missing tomorrow schedule is explicitly shown as unpublished.
 - Manual official operator schedule link for Ternopil region: https://poweron.toe.com.ua/
 - Widget minimum height adjusted for better launcher layout compatibility.
+- Widget minimum width increased to 300dp so compatible launchers allocate the full home-screen row; the card stays visually inset evenly on both sides.
 
 ## Current defaults
 
@@ -43,8 +44,8 @@ The API and schedules are provided "as is"; check the official operator page for
 
 ## App version
 
-- Version name: `0.7.1`
-- Android version code: `8` (incremented for each release build).
+- Version name: `0.7.2`
+- Android version code: `9` (incremented for each release build).
 
 ## Build
 
