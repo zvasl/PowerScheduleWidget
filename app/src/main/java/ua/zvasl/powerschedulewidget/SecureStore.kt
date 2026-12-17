@@ -19,10 +19,8 @@ object SecureStore {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        generator.init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setRandomizedEncryptionRequired(true)
             .build())
@@ -43,16 +41,18 @@ object SecureStore {
             .putString(VALUE, Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
     }
 
-    fun apiKey(context: android.content.Context): String? = try {
-        val encoded = context.getSharedPreferences(PREFS, 0).getString(VALUE, null) ?: return null
-        val packed = ByteBuffer.wrap(Base64.decode(encoded, Base64.NO_WRAP))
-        val ivSize = packed.int
-        val iv = ByteArray(ivSize).also { packed.get(it) }
-        val encrypted = ByteArray(packed.remaining()).also { packed.get(it) }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-        String(cipher.doFinal(encrypted), Charsets.UTF_8)
-    } catch (_: Exception) { null }
+    fun apiKey(context: android.content.Context): String? {
+        return try {
+            val encoded = context.getSharedPreferences(PREFS, 0).getString(VALUE, null) ?: return null
+            val packed = ByteBuffer.wrap(Base64.decode(encoded, Base64.NO_WRAP))
+            val ivSize = packed.int
+            val iv = ByteArray(ivSize).also { packed.get(it) }
+            val encrypted = ByteArray(packed.remaining()).also { packed.get(it) }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+            String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        } catch (_: Exception) { null }
+    }
 
     fun prefs(context: android.content.Context) = context.getSharedPreferences("power_schedule_settings", 0)
 }
