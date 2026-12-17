@@ -244,6 +244,15 @@
                 android:textSize="9sp"
                 android:textStyle="bold"
                 android:contentDescription="Оновити графік" />
+            <ImageView
+                android:id="@+id/widget_refresh_icon"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_refresh"
+                android:tint="#FFFFE066"
+                android:contentDescription="Оновити графік"
+                android:visibility="gone" />
         </FrameLayout>
         <TextView
             android:layout_width="wrap_content"
