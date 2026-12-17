@@ -236,7 +236,7 @@ class MainActivity : Activity() {
                     if (cached != null) {
                         currentData = cached
                         showData()
-                        updatedView.text = updatedView.text.toString() + "\nНе вдалося оновити — показано збережені дані"
+                        updatedView.text = "Кеш · оновлено о ${cached.updatedAt}"
                         WidgetUpdater.render(this, cached)
                     } else {
                         statusView.text = e.message ?: "Не вдалося отримати графік"
