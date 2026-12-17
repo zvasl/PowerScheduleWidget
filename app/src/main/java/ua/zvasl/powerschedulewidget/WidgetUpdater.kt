@@ -93,7 +93,7 @@ object WidgetUpdater {
             } else if (intervals.isEmpty()) {
                 views.setViewVisibility(R.id.widget_interval_container, View.GONE)
                 views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
-                views.setTextViewText(R.id.widget_intervals, "Відключень за графіком немає")
+                views.setTextViewText(R.id.widget_intervals, if (tomorrow) "Відключень за графіком немає" else "Не вимикатимуть")
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
                 views.setViewVisibility(R.id.widget_interval_container, View.VISIBLE)
