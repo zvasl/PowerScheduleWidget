@@ -171,6 +171,8 @@ class MainActivity : Activity() {
         }
         content.addView(notificationSettingsButton)
 
+        addScaleSettings(content)
+
         content.addView(Button(this).apply { text = "Зберегти налаштування"; setOnClickListener { saveSettings() } })
         content.addView(Button(this).apply { text = "Оновити зараз"; setOnClickListener { saveSettings(); refresh() } })
         content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
@@ -258,6 +260,71 @@ class MainActivity : Activity() {
         textSize = size
         setTextColor(color)
         setPadding(0, 5, 0, 5)
+    }
+
+    private fun addScaleSettings(content: LinearLayout) {
+        content.addView(label("Масштаб елементів віджета", 19f, Color.WHITE).apply {
+            setPadding(0, dp(24), 0, dp(6))
+        })
+        content.addView(label(
+            "Налаштуйте кожен елемент окремо. Значення 100% відповідає початковому вигляду версії 0.7.21.",
+            12f, 0xFFB8BBC2.toInt()
+        ))
+
+        data class ScaleControl(val key: String, val title: String, val base: Int)
+        val controls = listOf(
+            ScaleControl("scale_title", "Назва «Графік відключень»", 100),
+            ScaleControl("scale_tabs", "Вкладки «Сьогодні / Завтра»", 100),
+            ScaleControl("scale_date", "Дата", 100),
+            ScaleControl("scale_status", "Статус «Є світло / Немає світла»", 100),
+            ScaleControl("scale_intervals", "Години відключень", 100),
+            ScaleControl("scale_updated", "Час останнього оновлення", 100),
+            ScaleControl("scale_refresh_button", "Кнопка «Оновити»", 100),
+            ScaleControl("scale_refresh_icon", "Іконка оновлення", 100),
+            ScaleControl("scale_settings_icon", "Іконка налаштувань", 100)
+        )
+        val prefs = SecureStore.prefs(this)
+        val bars = mutableListOf<Pair<SeekBar, TextView>>()
+
+        controls.forEach { control ->
+            content.addView(label(control.title, 14f, Color.WHITE).apply {
+                setPadding(0, dp(12), 0, dp(2))
+            })
+            val valueLabel = label("${prefs.getInt(control.key, 100)}%", 12f, 0xFFFFD166.toInt())
+            content.addView(valueLabel)
+            val seek = SeekBar(this).apply {
+                max = 80
+                progress = (prefs.getInt(control.key, 100).coerceIn(70, 150) - 70)
+                contentDescription = control.title
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                        valueLabel.text = "${progress + 70}%"
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar) {
+                        prefs.edit().putInt(control.key, seekBar.progress + 70).apply()
+                        WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                    }
+                })
+            }
+            bars.add(seek to valueLabel)
+            content.addView(seek, LinearLayout.LayoutParams(-1, dp(42)))
+        }
+
+        content.addView(Button(this).apply {
+            text = "Скинути масштаб до вигляду 0.7.21"
+            setOnClickListener {
+                val editor = prefs.edit()
+                controls.forEach { editor.putInt(it.key, 100) }
+                editor.apply()
+                bars.forEach { (seek, value) ->
+                    seek.progress = 30
+                    value.text = "100%"
+                }
+                WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                Toast.makeText(this@MainActivity, "Початковий масштаб 0.7.21 відновлено", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
 
     private fun saveSettings() {
