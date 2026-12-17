@@ -108,7 +108,7 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widget_status_subtitle,
                     if (data.tomorrowPublished) "Опублікований графік" else "Очікуємо на графік")
                 views.setTextViewText(R.id.widget_status_icon, "↗")
-                views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle_yellow)
+                views.setInt(R.id.widget_status_icon, "setBackgroundResource", statusCircleYellowDrawable)
             } else {
                 views.setTextViewText(R.id.widget_status, if (data.isOffNow) "НЕМАЄ СВІТЛА" else "Є СВІТЛО")
                 views.setTextColor(R.id.widget_status, if (data.isOffNow) 0xFFFF5B62.toInt() else 0xFF53D58A.toInt())
@@ -149,8 +149,8 @@ object WidgetUpdater {
         } else {
             views.setTextColor(R.id.widget_today, 0xFFFFFFFF.toInt())
             views.setTextColor(R.id.widget_tomorrow, 0xFF9EA3AD.toInt())
-            views.setInt(R.id.widget_today, "setBackgroundResource", R.drawable.widget_tab_active)
-            views.setInt(R.id.widget_tomorrow, "setBackgroundResource", R.drawable.widget_tabs_bg)
+            views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
+            views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
         manager.updateAppWidget(id, views)
     }
