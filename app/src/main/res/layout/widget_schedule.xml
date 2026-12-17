@@ -15,6 +15,7 @@
         android:background="@drawable/widget_card">
 
     <LinearLayout
+        android:id="@+id/widget_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -59,6 +60,14 @@
             android:textColor="#FFFFD166"
             android:textSize="10sp"
             android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:text="⚙"
+            android:textColor="#FFFFD166"
+            android:textSize="17sp"
+            android:contentDescription="Налаштування" />
     </LinearLayout>
 
     <LinearLayout
@@ -212,7 +221,7 @@
             android:singleLine="true"
             android:ellipsize="end"
             android:text="◷ Оновлено: —"
-            android:textColor="#FF9EA3AD"
+            android:textColor="#FFFFFFFF"
             android:textSize="8sp" />
         <FrameLayout
             android:layout_width="0dp"
@@ -246,7 +255,7 @@
             android:singleLine="true"
             android:ellipsize="end"
             android:text="ⓘ Дані можуть змінюватися"
-            android:textColor="#FF9EA3AD"
+            android:textColor="#FFFFFFFF"
             android:textSize="8sp" />
     </LinearLayout>
 </LinearLayout>
