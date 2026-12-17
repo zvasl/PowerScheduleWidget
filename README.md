@@ -11,6 +11,7 @@ Android app and home-screen widget for electricity outage schedules, using the L
 - Periodic background refresh with WorkManager (15 / 30 / 60 / 120 minute settings).
 - Today / tomorrow display; missing tomorrow schedule is explicitly shown as unpublished.
 - Manual official operator schedule link for Ternopil region: https://poweron.toe.com.ua/
+- Widget minimum height adjusted for better launcher layout compatibility.
 
 ## Current defaults
 
