@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="13dp"
-    android:background="@drawable/widget_card">
+    android:background="@drawable/widget_card_inset">
 
     <LinearLayout
         android:layout_width="match_parent"
