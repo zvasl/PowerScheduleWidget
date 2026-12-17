@@ -86,7 +86,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_tab_active"
             android:gravity="center"
-            android:text="▣  Сьогодні"
+            android:text="▦  Сьогодні"
             android:textColor="#FFFFFFFF"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -96,7 +96,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="▣  Завтра"
+            android:text="▦  Завтра"
             android:textColor="#FF9EA3AD"
             android:textSize="17sp"
             android:textStyle="bold" />
