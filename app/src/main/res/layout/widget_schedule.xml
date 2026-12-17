@@ -93,10 +93,11 @@
         android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <View
+        <TextView
             android:layout_width="3dp"
             android:layout_height="16dp"
-            android:background="#FF53D58A" />
+            android:background="#FF53D58A"
+            android:text="" />
         <TextView
             android:id="@+id/widget_day_title"
             android:layout_width="wrap_content"
@@ -156,12 +157,13 @@
             </LinearLayout>
         </LinearLayout>
 
-        <View
+        <TextView
             android:layout_width="1dp"
             android:layout_height="match_parent"
             android:layout_marginStart="7dp"
             android:layout_marginEnd="9dp"
-            android:background="#555B6670" />
+            android:background="#555B6670"
+            android:text="" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -204,11 +206,12 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
-        android:background="#445B6670" />
+        android:background="#445B6670"
+        android:text="" />
 
     <LinearLayout
         android:layout_width="match_parent"
