@@ -43,10 +43,8 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_status_subtitle, error ?: "Відкрийте застосунок для перевірки")
             views.setTextViewText(R.id.widget_status_icon, "!")
             views.setInt(R.id.widget_status_icon, "setBackgroundResource", R.drawable.widget_status_circle_yellow)
-            views.setTextViewText(R.id.widget_interval_1, "")
-            views.setTextViewText(R.id.widget_interval_2, "")
-            views.setViewVisibility(R.id.widget_interval_1, View.GONE)
-            views.setViewVisibility(R.id.widget_interval_2, View.GONE)
+            views.removeAllViews(R.id.widget_interval_container)
+            views.setViewVisibility(R.id.widget_interval_container, View.GONE)
             views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
             views.setTextViewText(R.id.widget_intervals, "Оновіть дані в застосунку.")
             views.setTextViewText(R.id.widget_updated, "Оновлення не виконано")
@@ -74,26 +72,22 @@ object WidgetUpdater {
 
             val intervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
+            views.removeAllViews(R.id.widget_interval_container)
             if (!showIntervals) {
-                views.setViewVisibility(R.id.widget_interval_1, View.GONE)
-                views.setViewVisibility(R.id.widget_interval_2, View.GONE)
+                views.setViewVisibility(R.id.widget_interval_container, View.GONE)
                 views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
                 views.setTextViewText(R.id.widget_intervals, "Графік на завтра ще не опублікований.")
             } else if (intervals.isEmpty()) {
-                views.setViewVisibility(R.id.widget_interval_1, View.GONE)
-                views.setViewVisibility(R.id.widget_interval_2, View.GONE)
+                views.setViewVisibility(R.id.widget_interval_container, View.GONE)
                 views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
                 views.setTextViewText(R.id.widget_intervals, "Відключень за графіком немає")
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                views.setViewVisibility(R.id.widget_interval_1, View.VISIBLE)
-                views.setTextViewText(R.id.widget_interval_1, intervals[0])
-                if (intervals.size > 1) {
-                    views.setViewVisibility(R.id.widget_interval_2, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_interval_2,
-                        if (intervals.size == 2) intervals[1] else "${intervals[1]}  +${intervals.size - 2}")
-                } else {
-                    views.setViewVisibility(R.id.widget_interval_2, View.GONE)
+                views.setViewVisibility(R.id.widget_interval_container, View.VISIBLE)
+                intervals.forEach { interval ->
+                    val pill = RemoteViews(context.packageName, R.layout.widget_interval_item)
+                    pill.setTextViewText(R.id.widget_interval_text, interval)
+                    views.addView(R.id.widget_interval_container, pill)
                 }
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
