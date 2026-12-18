@@ -335,21 +335,21 @@ class MainActivity : Activity() {
             globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
         }
         val globalSeek = SeekBar(this).apply {
-            max = 80
-            progress = prefs.getInt("${design}_scale_all", 100).coerceIn(70, 150) - 70
+            max = 125
+            progress = prefs.getInt("${design}_scale_all", 100).coerceIn(25, 150) - 25
             contentDescription = "Загальний масштаб"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    globalValue.text = "${progress + 70}%"
+                    globalValue.text = "${progress + 25}%"
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar) {
-                    val value = seekBar.progress + 70
+                    val value = seekBar.progress + 25
                     val editor = prefs.edit().putInt("${design}_scale_all", value)
                     controls.forEach { editor.putInt(it.key, value) }
                     editor.apply()
                     bars.forEach { (bar, text) ->
-                        bar.progress = value - 70
+                        bar.progress = value - 25
                         text.text = "${value}%"
                     }
                     updateGlobalValueColor()
@@ -366,16 +366,16 @@ class MainActivity : Activity() {
             val valueLabel = label("${prefs.getInt(control.key, 100)}%", 12f, 0xFFFFD166.toInt())
             content.addView(valueLabel)
             val seek = SeekBar(this).apply {
-                max = 80
-                progress = prefs.getInt(control.key, 100).coerceIn(70, 150) - 70
+                max = 125
+                progress = prefs.getInt(control.key, 100).coerceIn(25, 150) - 25
                 contentDescription = control.title
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                        valueLabel.text = "${progress + 70}%"
+                        valueLabel.text = "${progress + 25}%"
                     }
                     override fun onStartTrackingTouch(seekBar: SeekBar) {}
                     override fun onStopTrackingTouch(seekBar: SeekBar) {
-                        prefs.edit().putInt(control.key, seekBar.progress + 70).apply()
+                        prefs.edit().putInt(control.key, seekBar.progress + 25).apply()
                         updateGlobalValueColor()
                         WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
                     }
@@ -392,10 +392,10 @@ class MainActivity : Activity() {
                 val editor = prefs.edit().putInt("${design}_scale_all", 100)
                 controls.forEach { editor.putInt(it.key, 100) }
                 editor.apply()
-                globalSeek.progress = 30
+                globalSeek.progress = 75
                 globalValue.text = "100%"
                 bars.forEach { (seek, value) ->
-                    seek.progress = 30
+                    seek.progress = 75
                     value.text = "100%"
                 }
                 updateGlobalValueColor()
