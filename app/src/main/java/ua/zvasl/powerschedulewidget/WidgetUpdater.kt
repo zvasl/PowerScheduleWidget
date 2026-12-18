@@ -178,6 +178,17 @@ object WidgetUpdater {
         }
         manager.updateAppWidget(id, views)
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+
+        // Apply the scroll position after Android has refreshed the RemoteViews collection.
+        val scrollRequest = androidx.work.OneTimeWorkRequestBuilder<WidgetScrollWorker>()
+            .setInitialDelay(1, java.util.concurrent.TimeUnit.SECONDS)
+            .setInputData(androidx.work.workDataOf("app_widget_id" to id))
+            .build()
+        androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
+            "power_schedule_scroll_$id",
+            androidx.work.ExistingWorkPolicy.REPLACE,
+            scrollRequest
+        )
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
