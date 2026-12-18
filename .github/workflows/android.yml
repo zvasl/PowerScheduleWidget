@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1" ]
+    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2" ]
 
 permissions:
   contents: read
