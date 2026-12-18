@@ -1,9 +1,9 @@
-name: Android APK - Scrollable Intervals 0.8.2
+name: Android APK - Two Visible Intervals 0.8.3
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2" ]
+    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2", "feature/fix-two-visible-intervals-v0.8.3" ]
 
 permissions:
   contents: read
