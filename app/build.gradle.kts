@@ -38,4 +38,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-dependencies {\n    implementation("androidx.work:work-runtime-ktx:2.10.1")\n    implementation("androidx.core:core-remoteviews:1.0.0")\n}
+dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
+    implementation("androidx.core:core-remoteviews:1.0.0")
+}
