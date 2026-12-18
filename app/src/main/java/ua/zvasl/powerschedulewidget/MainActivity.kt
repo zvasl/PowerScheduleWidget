@@ -309,16 +309,18 @@ class MainActivity : Activity() {
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
             "scale_intervals", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
-        keys.forEach { key ->
-            val target = "lapka_design1_$key"
-            if (!prefs.contains(target)) {
-                val design1Key = "design1_$key"
-                val value = when {
-                    prefs.contains(design1Key) -> prefs.getInt(design1Key, 100)
-                    prefs.contains(key) -> prefs.getInt(key, 100)
-                    else -> 100
+        listOf("design1", "design2").forEach { design ->
+            keys.forEach { key ->
+                val target = "lapka_${design}_$key"
+                if (!prefs.contains(target)) {
+                    val oldDesignKey = "${design}_$key"
+                    val value = when {
+                        prefs.contains(oldDesignKey) -> prefs.getInt(oldDesignKey, 100)
+                        design == "design1" && prefs.contains(key) -> prefs.getInt(key, 100)
+                        else -> 100
+                    }
+                    editor.putInt(target, value)
                 }
-                editor.putInt(target, value)
             }
         }
         if (!prefs.contains("lapka_refresh_minutes") && prefs.contains("refresh_minutes")) {
