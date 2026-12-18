@@ -160,11 +160,6 @@ class MainActivity : Activity() {
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
-        content.addView(Button(this).apply {
-            text = "Зберегти й оновити"
-            setOnClickListener { saveSettings() }
-        }, LinearLayout.LayoutParams(-1, dp(52)))
-
         content.addView(label("Сповіщення", 16f, Color.WHITE).apply { setPadding(0, dp(18), 0, dp(6)) })
         notificationSwitch = Switch(this).apply {
             text = "Сповіщати про зміни графіка"
@@ -213,6 +208,12 @@ class MainActivity : Activity() {
             }
         })
         lapkaPanel.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
+
+        // Keep the primary save/update action immediately above the app version footer.
+        content.addView(Button(this).apply {
+            text = "Зберегти й оновити"
+            setOnClickListener { saveSettings() }
+        }, LinearLayout.LayoutParams(-1, dp(52)))
 
         // Show the installed app version at the bottom and leave room for Android navigation.
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "невідома"
