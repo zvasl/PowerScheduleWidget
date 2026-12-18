@@ -133,7 +133,7 @@ object ScheduleRepository {
 
     private fun powerOnIntervals(times: JSONObject): List<String> {
         val fmt = DateTimeFormatter.ofPattern("HH:mm")
-        val slots = times.keys().asSequence().filter { times.optString(it) == "1" || times.optString(it) == "10" }
+        val slots = times.keys().asSequence().filter { times.optString(it) == "1" }
             .mapNotNull { try { LocalTime.parse(it, fmt) } catch (_: Exception) { null } }.sorted().toList()
         if (slots.isEmpty()) return emptyList()
         val result = mutableListOf<String>()
