@@ -74,7 +74,7 @@ object WidgetUpdater {
         val subtitleBase = if (design2) { if (compact) 12f else 15f } else 9f
         val intervalsBase = if (design2) { if (compact) 12f else 15f } else 9f
         val updatedBase = if (design2) { if (compact) 10f else 12f } else 8f
-        val totalCountBase = if (design2) { if (compact) 10f else 11f } else 8f
+        val totalCountBase = if (design2) { if (compact) 10f else 11f } else 12f
         val pillBase = if (design2) { if (compact) 15f else 18f } else 13f
         val activeTabDrawable = if (design2) R.drawable.widget_tab_active_design2 else R.drawable.widget_tab_active
         val tabsBackgroundDrawable = if (design2) R.drawable.widget_tabs_bg_design2 else R.drawable.widget_tabs_bg
