@@ -423,20 +423,35 @@ class MainActivity : Activity() {
             .putString("queue_id", selectedQueue)
             .putInt("refresh_minutes", mins)
             .apply()
+        currentData = null
+        statusView.text = "ОНОВЛЮЄМО ГРАФІК"
+        statusView.setTextColor(0xFFFFD166.toInt())
+        intervalsView.text = "Завантажуємо години для нової області та черги…"
+        updatedView.text = ""
+        WidgetUpdater.render(this, null, "Завантажуємо графік для нових налаштувань…")
+        keyInput.text.clear()
         ScheduleRefreshWorker.enqueue(this)
         ScheduleRefreshWorker.runNow(this)
-        keyInput.text.clear()
-        Toast.makeText(this, "Налаштування збережено, віджет оновлюється", Toast.LENGTH_SHORT).show()
+        refresh()
+        Toast.makeText(this, "Налаштування збережено. Завантажуємо новий графік…", Toast.LENGTH_SHORT).show()
     }
 
     private fun refresh() {
         executor.execute {
             try {
                 val data = ScheduleRepository.fetch(this)
-                runOnUiThread { currentData = data; showData(); WidgetUpdater.render(this, data) }
+                if (!ScheduleRepository.isCurrentData(this, data)) return@execute
+                runOnUiThread {
+                    if (!ScheduleRepository.isCurrentData(this, data)) return@runOnUiThread
+                    currentData = data
+                    showData()
+                    WidgetUpdater.render(this, data)
+                }
+            } catch (e: StaleScheduleRequestException) {
+                // Налаштування змінилися під час запиту: застарілу відповідь ігноруємо.
             } catch (e: Exception) {
                 runOnUiThread {
-                    val cached = currentData ?: ScheduleRepository.cached(this)
+                    val cached = ScheduleRepository.cached(this)
                     if (cached != null) {
                         currentData = cached
                         showData()
