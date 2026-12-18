@@ -25,8 +25,9 @@ object IntervalFilter {
     }
 
     fun firstActiveIndex(intervals: List<String>, now: LocalTime = LocalTime.now()): Int {
+        if (intervals.isEmpty()) return 0
         val formatter = DateTimeFormatter.ofPattern("HH:mm")
-        return intervals.indexOfFirst { interval ->
+        val firstUpcoming = intervals.indexOfFirst { interval ->
             val match = rangePattern.find(interval) ?: return@indexOfFirst true
             val end = try {
                 LocalTime.parse(match.groupValues[2], formatter)
@@ -34,7 +35,11 @@ object IntervalFilter {
                 return@indexOfFirst true
             }
             end.isAfter(now)
-        }.let { if (it >= 0) it else 0 }
+        }
+        // Keep the final two scheduled intervals visible as the automatic-scroll limit.
+        val lastAllowedStart = (intervals.size - 2).coerceAtLeast(0)
+        val target = if (firstUpcoming >= 0) firstUpcoming else lastAllowedStart
+        return target.coerceAtMost(lastAllowedStart)
     }
 }
 
