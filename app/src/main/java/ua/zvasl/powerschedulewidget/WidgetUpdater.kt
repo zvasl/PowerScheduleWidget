@@ -132,8 +132,8 @@ object WidgetUpdater {
 
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
-            views.setViewVisibility(R.id.widget_queue, if (sourceId == "poweron") View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.widget_queue, if (sourceId == "poweron") "" else "Lapka")
+            views.setViewVisibility(R.id.widget_queue, View.VISIBLE)
+            views.setTextViewText(R.id.widget_queue, if (sourceId == "poweron") "Черга 3.1" else "Lapka")
             views.setTextViewText(R.id.widget_day_title, "Графік відключень")
             views.setTextViewText(R.id.widget_status, "НЕМАЄ ДАНИХ")
             views.setTextColor(R.id.widget_status, 0xFFFFD166.toInt())
@@ -146,8 +146,8 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_updated, "Оновлення не виконано")
         } else {
             views.setTextViewText(R.id.widget_region, data.region)
-            views.setViewVisibility(R.id.widget_queue, if (data.sourceId == "poweron") View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.widget_queue, "Черга ${data.queue}")
+            views.setViewVisibility(R.id.widget_queue, View.VISIBLE)
+            views.setTextViewText(R.id.widget_queue, "Черга ${if (data.sourceId == "poweron") "3.1" else data.queue}")
             val date = LocalDate.now().plusDays(if (tomorrow) 1 else 0)
                 .format(DateTimeFormatter.ofPattern("d MMMM", Locale("uk")))
             views.setTextViewText(R.id.widget_day_title, (if (tomorrow) "Завтра" else "Сьогодні") + " • " + date)
