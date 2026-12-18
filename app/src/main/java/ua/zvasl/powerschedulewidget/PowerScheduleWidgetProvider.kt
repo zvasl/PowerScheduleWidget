@@ -200,7 +200,7 @@ class ScheduleRefreshWorker(
         )
         val notification = android.app.Notification.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("PowerScheduleWidget")
+            .setContentTitle("Графік світла")
             .setContentText(message)
             .setStyle(android.app.Notification.BigTextStyle().bigText(message))
             .setPriority(android.app.Notification.PRIORITY_HIGH)
