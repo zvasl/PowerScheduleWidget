@@ -178,11 +178,12 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Refresh the collection, install the new adapter, then apply the scroll
-        // target in a second RemoteViews transaction. This makes the target position
-        // the last ListView action, including the 0 -> 1 transition after interval #1 ends.
-        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+        // Install the RemoteViews and its new adapter FIRST. The old order notified
+        // the previous adapter and then replaced it, which discarded forward scroll
+        // requests (for example position 0 -> 1). Refresh the newly installed adapter,
+        // then send the scroll target as the final ListView action.
         manager.updateAppWidget(id, views)
+        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         if (scrollTarget != null) {
             val scrollViews = RemoteViews(context.packageName, widgetLayout)
             scrollViews.setScrollPosition(R.id.widget_interval_list, scrollTarget)
