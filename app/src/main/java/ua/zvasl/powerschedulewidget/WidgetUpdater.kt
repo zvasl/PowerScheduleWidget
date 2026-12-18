@@ -55,12 +55,12 @@ object WidgetUpdater {
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
-        val scrollTarget = if (!tomorrow && adapterIntervals.isNotEmpty()) {
-            IntervalFilter.firstActiveIndex(adapterIntervals)
-        } else null
-        if (scrollTarget != null) {
-            views.setScrollPosition(R.id.widget_interval_list, scrollTarget)
-        }
+        val pageCount = (adapterIntervals.size + 1) / 2
+        val targetPage = if (!tomorrow && pageCount > 0) {
+            (IntervalFilter.firstActiveIndex(adapterIntervals) / 2).coerceIn(0, pageCount - 1)
+        } else 0
+        // StackView selects a pair-page; swipe gestures navigate both backward and forward.
+        views.setDisplayedChild(R.id.widget_interval_list, targetPage)
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
@@ -178,9 +178,8 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Keep the adapter instance stable. Refresh its data first, then submit the
-        // new RemoteViews containing the target position. Recreating the adapter on
-        // every refresh loses the ListView's forward/backward scroll state.
+        // Keep the StackView adapter stable. Each page contains two intervals;
+        // setDisplayedChild selects the active pair while StackView handles swipes.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         manager.updateAppWidget(id, views)
     }
