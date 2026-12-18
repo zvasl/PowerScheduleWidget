@@ -178,15 +178,11 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Keep the adapter instance stable. Refresh its data first, then submit the
-        // new RemoteViews containing the target position. Recreating the adapter on
-        // every refresh loses the ListView's forward/backward scroll state.
-        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+        // First submit the updated widget hierarchy while keeping the adapter identity stable.
+        // Then notify the RemoteViews factory that its cached rows must be refreshed.
+        // Finally apply the requested position, so the scroll action follows both updates.
         manager.updateAppWidget(id, views)
-
-        // Apply the target position as a separate partial update after the full
-        // RemoteViews update. This keeps the stable adapter intact while ensuring
-        // the scroll command is not applied before the refreshed widget hierarchy.
+        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         if (scrollTarget != null) {
             val scrollViews = RemoteViews(context.packageName, widgetLayout).apply {
                 setScrollPosition(R.id.widget_interval_list, scrollTarget)
