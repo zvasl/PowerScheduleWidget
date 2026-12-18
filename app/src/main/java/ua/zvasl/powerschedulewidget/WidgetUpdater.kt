@@ -10,7 +10,10 @@ import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import android.net.Uri
+import androidx.core.widget.RemoteViewsCompat
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 
 object WidgetUpdater {
     const val ACTION_TODAY = "ua.zvasl.powerschedulewidget.SHOW_TODAY"
@@ -44,16 +47,39 @@ object WidgetUpdater {
             tomorrow -> data.tomorrowIntervals
             else -> data.todayIntervals
         }
-        val adapterIntent = Intent(context, ScheduleIntervalService::class.java).apply {
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            putExtra("tomorrow", tomorrow)
-            putExtra("design2", design2)
-            putExtra("compact", compact)
-            putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
-            // Stable adapter identity: refresh data through the service factory, not a new adapter instance.
-            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}")
+        // Build the small outage collection inline. This replaces the asynchronous
+        // RemoteViewsService factory so the host receives the new rows and scroll
+        // target together in one widget update.
+        val intervalItems = RemoteViewsCompat.RemoteCollectionItems.Builder()
+            .setHasStableIds(true)
+            .setViewTypeCount(1)
+        adapterIntervals.forEachIndexed { position, interval ->
+            val rowLayout = if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item
+            val row = RemoteViews(context.packageName, rowLayout)
+            val baseSize = if (design2) {
+                if (compact) 15f else 18f
+            } else {
+                13f
+            }
+            val prefix = "${position + 1}."
+            val numberedInterval = SpannableString("$prefix $interval").apply {
+                setSpan(TypefaceSpan("monospace"), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            row.setTextViewText(R.id.widget_interval_text, numberedInterval)
+            row.setTextViewTextSize(
+                R.id.widget_interval_text,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                baseSize * scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f
+            )
+            intervalItems.addItem(position.toLong(), row)
         }
-        views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
+        RemoteViewsCompat.setRemoteAdapter(
+            context,
+            views,
+            id,
+            R.id.widget_interval_list,
+            intervalItems.build()
+        )
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
         val scrollTarget = if (!tomorrow && adapterIntervals.isNotEmpty()) {
             IntervalFilter.firstActiveIndex(adapterIntervals)
@@ -178,10 +204,7 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Keep the adapter instance stable. Refresh its data first, then submit the
-        // new RemoteViews containing the target position. Recreating the adapter on
-        // every refresh loses the ListView's forward/backward scroll state.
-        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+        // The complete collection and its target position are submitted atomically.
         manager.updateAppWidget(id, views)
     }
 
