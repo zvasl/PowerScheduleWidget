@@ -11,13 +11,14 @@ android {
     // 0.9.6: notification tap opens a confirmation dialog; settings include a test notification.
     // 0.9.7: clarify the notification and dialog text so users know to find the widget.
     // 0.9.8: scale the status badge together with the status text.
-    // Build trigger: include the 0.9.8 status icon scaling update.
+    // 0.9.9: show the app version at the bottom of settings with extra space for system navigation.
+    // Build trigger: include the settings version label and bottom navigation spacer.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 70
-        versionName = "0.9.8"
+        versionCode = 71
+        versionName = "0.9.9"
     }
 
     signingConfigs {
