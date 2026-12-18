@@ -427,7 +427,7 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "Скинути налаштування"
             setOnClickListener {
-                val editor = prefs.edit().putInt("${design}_scale_all", 100)
+                val editor = prefs.edit().putInt("${scalePrefix}_scale_all", 100)
                 controls.forEach { editor.putInt(it.key, 100) }
                 editor.apply()
                 globalSeek.progress = 75
