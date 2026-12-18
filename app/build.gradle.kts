@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.14: keep the interval adapter stable and load fresh cached data on notification.
+    // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 49
-        versionName = "0.8.14"
+        versionCode = 51
+        versionName = "0.8.16"
     }
 
     signingConfigs {
