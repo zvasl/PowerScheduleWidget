@@ -71,8 +71,9 @@ private class ScheduleIntervalFactory(
 
     override fun onDestroy() { intervals = emptyList() }
 
-    // One StackView item is a page of two consecutive intervals.
-    override fun getCount(): Int = (intervals.size + 1) / 2
+    // Pages overlap by one interval: [1,2], [2,3], [3,4]...
+    // This lets automatic advancement move exactly one interval at a time.
+    override fun getCount(): Int = if (intervals.isEmpty()) 0 else maxOf(1, intervals.size - 1)
 
     override fun getViewAt(position: Int): RemoteViews? {
         if (position !in 0 until getCount()) return null
@@ -80,7 +81,7 @@ private class ScheduleIntervalFactory(
         val page = RemoteViews(context.packageName, layout)
         val baseSize = if (design2) { if (compact) 15f else 18f } else 13f
         for (slot in 0..1) {
-            val intervalIndex = position * 2 + slot
+            val intervalIndex = position + slot
             val textId = if (slot == 0) R.id.widget_interval_text_1 else R.id.widget_interval_text_2
             val interval = intervals.getOrNull(intervalIndex)
             if (interval == null) {
