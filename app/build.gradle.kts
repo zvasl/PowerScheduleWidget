@@ -8,6 +8,7 @@ android {
     compileSdk = 35
 
     // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
+    // 0.9.6: notification tap opens a confirmation dialog; settings include a test notification.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
