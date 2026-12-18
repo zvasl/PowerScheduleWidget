@@ -55,9 +55,9 @@ object WidgetUpdater {
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
-        val pageCount = (adapterIntervals.size + 1) / 2
+        val pageCount = if (adapterIntervals.isEmpty()) 0 else maxOf(1, adapterIntervals.size - 1)
         val targetPage = if (!tomorrow && pageCount > 0) {
-            (IntervalFilter.firstActiveIndex(adapterIntervals) / 2).coerceIn(0, pageCount - 1)
+            IntervalFilter.firstActiveIndex(adapterIntervals).coerceIn(0, pageCount - 1)
         } else 0
         // StackView selects a pair-page; swipe gestures navigate both backward and forward.
         views.setDisplayedChild(R.id.widget_interval_list, targetPage)
