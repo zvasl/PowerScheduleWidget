@@ -25,7 +25,8 @@ data class ScheduleData(
     val source: String,
     val todayRawCount: Int = todayIntervals.size,
     val todaySkippedIndexes: List<Int> = emptyList(),
-    val sourceId: String = "lapka"
+    val sourceId: String = "lapka",
+    val todayPublished: Boolean = true
 )
 
 object ScheduleRepository {
@@ -115,7 +116,8 @@ object ScheduleRepository {
                 if (date == today.toString()) todayTimes = times
                 if (date == tomorrow.toString()) tomorrowTimes = times
             }
-            val times = todayTimes ?: throw IllegalStateException("PowerOn ще не повернув графік на сьогодні.")
+            val todayGraphPublished = todayTimes != null
+            val times = todayTimes ?: JSONObject()
             val formatter = DateTimeFormatter.ofPattern("HH:mm")
             val currentSlot = now.toLocalTime().withMinute(if (now.minute < 30) 0 else 30).withSecond(0).withNano(0)
             val currentCode = times.optString(currentSlot.format(formatter), "0")
@@ -123,7 +125,7 @@ object ScheduleRepository {
                 "Козівська громада", GROUP, currentCode == "1", powerOnIntervals(times),
                 tomorrowTimes?.let { powerOnIntervals(it) }.orEmpty(), tomorrowTimes != null,
                 LocalTime.now(zone).format(formatter), "PowerOn · Тернопільобленерго",
-                times.length(), emptyList(), "poweron"
+                times.length(), emptyList(), "poweron", todayGraphPublished
             )
             if (source(context) != "poweron") throw StaleScheduleRequestException()
             saveCached(context, data, "poweron", GROUP)
@@ -165,7 +167,7 @@ object ScheduleRepository {
         ScheduleData(root.getString("region"), root.getString("queue"), root.getBoolean("isOffNow"),
             today, readList("tomorrowIntervals"), root.getBoolean("tomorrowPublished"), root.optString("updatedAt"),
             root.optString("source", "Lapka.help API"), root.optInt("todayRawCount", today.size), skipped,
-            root.optString("sourceId", active))
+            root.optString("sourceId", active), root.optBoolean("todayPublished", true))
         } catch (_: Exception) { null }
     }
 
@@ -186,6 +188,7 @@ object ScheduleRepository {
             .put("tomorrowPublished", data.tomorrowPublished).put("updatedAt", data.updatedAt)
             .put("source", data.source).put("sourceId", data.sourceId)
             .put("todayRawCount", data.todayRawCount).put("todaySkippedIndexes", org.json.JSONArray(data.todaySkippedIndexes))
+            .put("todayPublished", data.todayPublished)
         val prefs = SecureStore.prefs(context)
         prefs.edit().putString(cacheKey(data.sourceId), root.toString()).apply()
         if (data.sourceId == "lapka") prefs.edit().putString("schedule_cache", root.toString()).apply()
