@@ -51,7 +51,7 @@ object WidgetUpdater {
             putExtra("compact", compact)
             putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
             putStringArrayListExtra("intervals", ArrayList(adapterIntervals))
-            data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
+            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
