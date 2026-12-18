@@ -12,8 +12,8 @@ android {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51
-        versionName = "0.8.16"
+        versionCode = 58
+        versionName = "0.8.23"
     }
 
     signingConfigs {
@@ -38,4 +38,4 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-dependencies { implementation("androidx.work:work-runtime-ktx:2.10.1") }
+dependencies {\n    implementation("androidx.work:work-runtime-ktx:2.10.1")\n    implementation("androidx.core:core-remoteviews:1.0.0")\n}
