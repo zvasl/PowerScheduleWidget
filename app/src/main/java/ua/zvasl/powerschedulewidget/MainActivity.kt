@@ -494,7 +494,7 @@ class MainActivity : Activity() {
         currentData = null
         statusView.text = "ОНОВЛЮЄМО ГРАФІК"
         statusView.setTextColor(0xFFFFD166.toInt())
-        intervalsView.text = "Завантажуємо години для нової області та черги…"
+        intervalsView.text = "Завантажуємо графік для нових налаштувань…"
         updatedView.text = ""
         WidgetUpdater.render(this, null, "Завантажуємо графік для нових налаштувань…")
         keyInput.text.clear()
