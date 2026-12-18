@@ -55,9 +55,11 @@ object WidgetUpdater {
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
-        if (!tomorrow && adapterIntervals.isNotEmpty()) {
-            val firstUpcoming = IntervalFilter.firstActiveIndex(adapterIntervals)
-            views.setScrollPosition(R.id.widget_interval_list, firstUpcoming)
+        val scrollTarget = if (!tomorrow && adapterIntervals.isNotEmpty()) {
+            IntervalFilter.firstActiveIndex(adapterIntervals)
+        } else null
+        if (scrollTarget != null) {
+            views.setScrollPosition(R.id.widget_interval_list, scrollTarget)
         }
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
@@ -176,10 +178,16 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Notify the old collection first; then install the fresh adapter and its
-        // target position together so a later data-change callback cannot reset scrolling.
+        // Refresh the collection, install the new adapter, then apply the scroll
+        // target in a second RemoteViews transaction. This makes the target position
+        // the last ListView action, including the 0 -> 1 transition after interval #1 ends.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         manager.updateAppWidget(id, views)
+        if (scrollTarget != null) {
+            val scrollViews = RemoteViews(context.packageName, widgetLayout)
+            scrollViews.setScrollPosition(R.id.widget_interval_list, scrollTarget)
+            manager.partiallyUpdateAppWidget(id, scrollViews)
+        }
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
