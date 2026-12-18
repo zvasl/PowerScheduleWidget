@@ -8,6 +8,8 @@ import java.net.URLEncoder
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+class StaleScheduleRequestException : Exception("Налаштування області або черги змінилися під час оновлення.")
+
 data class ScheduleData(
     val region: String,
     val queue: String,
@@ -85,6 +87,12 @@ object ScheduleRepository {
                 todayArray.length(),
                 todayParse.skippedIndexes
             )
+            // Не дозволяємо запиту зі старими параметрами перезаписати кеш після зміни налаштувань.
+            if ((prefs.getString("region_slug", "ternopil") ?: "ternopil") != regionSlug ||
+                (prefs.getString("queue_id", "3.1") ?: "3.1") != queueId
+            ) {
+                throw StaleScheduleRequestException()
+            }
             saveCached(context, data, regionSlug, queueId)
             return data
         } finally {
@@ -108,6 +116,15 @@ object ScheduleRepository {
             val skipped = root.optJSONArray("todaySkippedIndexes")?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty()
             ScheduleData(root.getString("region"), root.getString("queue"), root.getBoolean("isOffNow"), todayList, readList("tomorrowIntervals"), root.getBoolean("tomorrowPublished"), root.optString("updatedAt"), root.optString("source", "Lapka.help API"), root.optInt("todayRawCount", todayList.size), skipped)
         } catch (_: Exception) { null }
+    }
+
+    fun isCurrentData(context: Context, data: ScheduleData): Boolean {
+        val cached = cached(context) ?: return false
+        return cached.region == data.region &&
+            cached.queue == data.queue &&
+            cached.updatedAt == data.updatedAt &&
+            cached.todayIntervals == data.todayIntervals &&
+            cached.tomorrowIntervals == data.tomorrowIntervals
     }
 
     private fun saveCached(context: Context, data: ScheduleData, regionSlug: String, queueId: String) {
