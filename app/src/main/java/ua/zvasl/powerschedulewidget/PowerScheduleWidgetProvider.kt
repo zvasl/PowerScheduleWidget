@@ -13,9 +13,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
+import java.time.Duration
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 class PowerScheduleWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -77,6 +81,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onDisabled(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork("power_schedule_refresh")
+        WorkManager.getInstance(context).cancelUniqueWork("power_schedule_boundary_refresh")
     }
 }
 
@@ -94,6 +99,7 @@ class ScheduleRefreshWorker(
             notifyScheduleChanged(data)
         }
         WidgetUpdater.render(applicationContext, data)
+        scheduleNextBoundary(applicationContext, data)
         Result.success()
     } catch (e: Exception) {
         val cached = ScheduleRepository.cached(applicationContext)
@@ -103,6 +109,37 @@ class ScheduleRefreshWorker(
             WidgetUpdater.render(applicationContext, null, e.message ?: "Не вдалося оновити графік")
         }
         Result.retry()
+    }
+
+    private fun scheduleNextBoundary(context: Context, data: ScheduleData) {
+        val now = LocalTime.now()
+        val pattern = Regex("""(\\d{2}:\\d{2})\\s*[–—-]\\s*(\\d{2}:\\d{2})""")
+        val nextDelay = data.todayIntervals.flatMap { interval ->
+            val match = pattern.find(interval) ?: return@flatMap emptyList()
+            listOf(match.groupValues[1], match.groupValues[2]).mapNotNull { value ->
+                try {
+                    val boundary = LocalTime.parse(value, DateTimeFormatter.ofPattern("HH:mm"))
+                    Duration.between(now, boundary).toMillis().takeIf { it > 0L }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }.minOrNull()
+
+        val workManager = WorkManager.getInstance(context)
+        if (nextDelay == null) {
+            workManager.cancelUniqueWork("power_schedule_boundary_refresh")
+        } else {
+            val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+                .setInitialDelay(maxOf(nextDelay, 1000L), TimeUnit.MILLISECONDS)
+                .setInputData(workDataOf("automatic_update" to false))
+                .build()
+            workManager.enqueueUniqueWork(
+                "power_schedule_boundary_refresh",
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
     }
 
     private fun scheduleChanged(old: ScheduleData, fresh: ScheduleData): Boolean {
