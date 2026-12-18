@@ -177,6 +177,7 @@
             android:background="#555B6670"
             android:text="" />
         <LinearLayout
+            android:id="@+id/widget_right_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -227,6 +228,18 @@
                 android:text="Відключень немає"
                 android:textColor="#FFB8BBC2"
                 android:textSize="9sp"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/widget_special_message"
+                android:layout_width="match_parent"
+                android:layout_height="88dp"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:background="@android:color/transparent"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -301,18 +314,5 @@
             android:textSize="8sp" />
     </LinearLayout>
 </LinearLayout>
-    <TextView
-        android:id="@+id/widget_special_message"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginStart="18dp"
-        android:layout_marginEnd="18dp"
-        android:layout_marginTop="96dp"
-        android:layout_marginBottom="42dp"
-        android:gravity="center"
-        android:background="@android:color/transparent"
-        android:textColor="#FF53D58A"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
+
 </FrameLayout>
