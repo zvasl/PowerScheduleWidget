@@ -13,6 +13,18 @@ import java.time.format.DateTimeFormatter
 object IntervalFilter {
     private val rangePattern = Regex("""(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})""")
 
+    fun activeToday(intervals: List<String>, now: LocalTime = LocalTime.now()): List<String> {
+        return intervals.filter { interval ->
+            val match = rangePattern.find(interval) ?: return@filter true
+            val end = try {
+                LocalTime.parse(match.groupValues[2], DateTimeFormatter.ofPattern("HH:mm"))
+            } catch (_: Exception) {
+                return@filter true
+            }
+            end.isAfter(now)
+        }
+    }
+
     fun firstActiveIndex(intervals: List<String>, now: LocalTime = LocalTime.now()): Int {
         if (intervals.isEmpty()) return 0
         val formatter = DateTimeFormatter.ofPattern("HH:mm")
