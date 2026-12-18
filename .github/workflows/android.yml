@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/last-two-intervals-scroll-v0.8.11", "fix-listview-bounded-scroll-v0.8.16" ]
+    branches: [ "main", "feature/last-two-intervals-scroll-v0.8.11", "fix-listview-bounded-scroll-v0.8.16", "fix-listview-scroll-both-directions-v0.8.17" ]
 
 permissions:
   contents: read
