@@ -171,6 +171,11 @@ class MainActivity : Activity() {
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
+        content.addView(Button(this).apply {
+            text = "Зберегти й оновити"
+            setOnClickListener { saveSettings() }
+        }, LinearLayout.LayoutParams(-1, dp(52)))
+
         content.addView(label("Сповіщення", 16f, Color.WHITE).apply { setPadding(0, dp(18), 0, dp(6)) })
         notificationSwitch = Switch(this).apply {
             text = "Сповіщати про зміни графіка"
@@ -199,7 +204,6 @@ class MainActivity : Activity() {
 
         addDesignSettings(content)
 
-        content.addView(Button(this).apply { text = "Зберегти"; setOnClickListener { saveSettings() } })
         lapkaPanel.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
         lapkaPanel.addView(label("ВІДКРИТИ КАБІНЕТ LAPKA · ВХІД ЧЕРЕЗ TELEGRAM ↗", 14f, 0xFFFFD166.toInt()).apply {
             setPadding(0, dp(10), 0, dp(10))
