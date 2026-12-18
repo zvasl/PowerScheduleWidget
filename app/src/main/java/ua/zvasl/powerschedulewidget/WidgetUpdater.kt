@@ -36,6 +36,8 @@ object WidgetUpdater {
         val scalePrefs = SecureStore.prefs(context)
         val design = scalePrefs.getString("widget_design", "design1") ?: "design1"
         val design2 = design == "design2"
+        val sourceId = data?.sourceId ?: ScheduleRepository.source(context)
+        val scalePrefix = "${sourceId}_${design}"
         val compact = minWidthDp in 1 until 260
         val widgetLayout = when {
             design2 && compact -> R.layout.widget_schedule_compact_design2
@@ -55,7 +57,7 @@ object WidgetUpdater {
             putExtra("tomorrow", tomorrow)
             putExtra("design2", design2)
             putExtra("compact", compact)
-            putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
+            putExtra("interval_scale", scalePrefs.getInt("${scalePrefix}_scale_intervals", 100).coerceIn(25, 150) / 100f)
             // Stable adapter identity: refresh data through the service factory, not a new adapter instance.
             this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}")
         }
@@ -66,7 +68,7 @@ object WidgetUpdater {
         } else null
         pendingScrolls.remove(id)?.let(scrollHandler::removeCallbacks)
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
-        fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
+        fun scale(key: String): Float = scalePrefs.getInt("${scalePrefix}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
         val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
         val dateBase = if (design2) { if (compact) 15f else 17f } else 12f
@@ -114,7 +116,8 @@ object WidgetUpdater {
 
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
-            views.setTextViewText(R.id.widget_queue, "Lapka")
+            views.setViewVisibility(R.id.widget_queue, if (sourceId == "poweron") View.GONE else View.VISIBLE)
+            views.setTextViewText(R.id.widget_queue, if (sourceId == "poweron") "" else "Lapka")
             views.setTextViewText(R.id.widget_day_title, "Графік відключень")
             views.setTextViewText(R.id.widget_status, "НЕМАЄ ДАНИХ")
             views.setTextColor(R.id.widget_status, 0xFFFFD166.toInt())
@@ -127,6 +130,7 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_updated, "Оновлення не виконано")
         } else {
             views.setTextViewText(R.id.widget_region, data.region)
+            views.setViewVisibility(R.id.widget_queue, if (data.sourceId == "poweron") View.GONE else View.VISIBLE)
             views.setTextViewText(R.id.widget_queue, "Черга ${data.queue}")
             val date = LocalDate.now().plusDays(if (tomorrow) 1 else 0)
                 .format(DateTimeFormatter.ofPattern("d MMMM", Locale("uk")))
