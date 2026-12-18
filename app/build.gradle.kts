@@ -9,12 +9,13 @@ android {
 
     // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
     // 0.9.6: notification tap opens a confirmation dialog; settings include a test notification.
+    // 0.9.7: clarify the notification and dialog text so users know to find the widget.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 68
-        versionName = "0.9.6"
+        versionCode = 69
+        versionName = "0.9.7"
     }
 
     signingConfigs {
