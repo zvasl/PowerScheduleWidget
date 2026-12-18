@@ -54,6 +54,7 @@ object WidgetUpdater {
             this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
+        views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
         if (!tomorrow && adapterIntervals.isNotEmpty()) {
             val firstUpcoming = IntervalFilter.firstActiveIndex(adapterIntervals)
             views.setScrollPosition(R.id.widget_interval_list, firstUpcoming)
