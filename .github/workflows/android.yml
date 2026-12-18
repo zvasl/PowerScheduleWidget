@@ -1,4 +1,4 @@
-name: Android APK - Stale Queue Response Fix 0.8.26
+name: Android APK - PowerScheduleWidget 0.9.0
 # Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
 
 on:
