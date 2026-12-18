@@ -1,0 +1,73 @@
+package ua.zvasl.powerschedulewidget
+
+import android.content.Intent
+import android.widget.RemoteViews
+import android.widget.RemoteViewsService
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+object IntervalFilter {
+    private val rangePattern = Regex("""(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})""")
+
+    fun activeToday(intervals: List<String>, now: LocalTime = LocalTime.now()): List<String> {
+        return intervals.filter { interval ->
+            val match = rangePattern.find(interval) ?: return@filter true
+            val end = try {
+                LocalTime.parse(match.groupValues[2], DateTimeFormatter.ofPattern("HH:mm"))
+            } catch (_: Exception) {
+                return@filter true
+            }
+            end.isAfter(now)
+        }
+    }
+}
+
+class ScheduleIntervalService : RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+        return ScheduleIntervalFactory(applicationContext, intent)
+    }
+}
+
+private class ScheduleIntervalFactory(
+    private val context: android.content.Context,
+    private val intent: Intent
+) : RemoteViewsService.RemoteViewsFactory {
+    private var intervals: List<String> = emptyList()
+    private val tomorrow = intent.getBooleanExtra("tomorrow", false)
+    private val design2 = intent.getBooleanExtra("design2", false)
+    private val compact = intent.getBooleanExtra("compact", false)
+    private val scale = intent.getFloatExtra("interval_scale", 1f)
+
+    override fun onCreate() = Unit
+
+    override fun onDataSetChanged() {
+        val data = ScheduleRepository.cached(context)
+        val source = if (tomorrow) data?.tomorrowIntervals.orEmpty() else data?.todayIntervals.orEmpty()
+        intervals = if (tomorrow) source else IntervalFilter.activeToday(source)
+    }
+
+    override fun onDestroy() {
+        intervals = emptyList()
+    }
+
+    override fun getCount(): Int = intervals.size
+
+    override fun getViewAt(position: Int): RemoteViews? {
+        val interval = intervals.getOrNull(position) ?: return null
+        val layout = if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item
+        val row = RemoteViews(context.packageName, layout)
+        val baseSize = if (design2) {
+            if (compact) 15f else 18f
+        } else {
+            13f
+        }
+        row.setTextViewText(R.id.widget_interval_text, interval)
+        row.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, baseSize * scale)
+        return row
+    }
+
+    override fun getLoadingView(): RemoteViews? = null
+    override fun getViewTypeCount(): Int = 1
+    override fun getItemId(position: Int): Long = position.toLong()
+    override fun hasStableIds(): Boolean = true
+}
