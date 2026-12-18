@@ -24,9 +24,7 @@ class MainActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var keyInput: EditText
     private lateinit var sourceSpinner: Spinner
-    private lateinit var displayNameSpinner: Spinner
     private lateinit var lapkaPanel: LinearLayout
-    private lateinit var powerOnPanel: LinearLayout
     private lateinit var scaleSettingsContainer: LinearLayout
     private var scaleDesign = "design1"
     private lateinit var regionSpinner: Spinner
@@ -154,15 +152,6 @@ class MainActivity : Activity() {
         }
         lapkaPanel.addView(queueSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
-        powerOnPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        powerOnPanel.addView(label("Назва на віджеті", 13f, 0xFFB8BBC2.toInt()))
-        displayNameSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("Теофіпілка", "Козова"))
-            background = fieldBackground()
-            minimumHeight = dp(54)
-        }
-        powerOnPanel.addView(displayNameSpinner, LinearLayout.LayoutParams(-1, dp(56)))
-        content.addView(powerOnPanel)
         content.addView(label("Частота оновлення", 13f, 0xFFB8BBC2.toInt()))
         intervalSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(listOf("15 хв", "30 хв", "60 хв", "120 хв"))
@@ -223,11 +212,9 @@ class MainActivity : Activity() {
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
         sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
-        displayNameSpinner.setSelection(if ((prefs.getString("poweron_display_name", "Теофіпілка") ?: "Теофіпілка") == "Козова") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = sourceSpinner.selectedItemPosition == 1
             lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
-            powerOnPanel.visibility = if (powerOn) View.VISIBLE else View.GONE
             val refreshKey = if (powerOn) "poweron_refresh_minutes" else "lapka_refresh_minutes"
             val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
             intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
@@ -489,7 +476,6 @@ class MainActivity : Activity() {
         val mins = listOf(15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
             .putString("schedule_source", selectedSource)
-            .putString("poweron_display_name", if (displayNameSpinner.selectedItemPosition == 1) "Козова" else "Теофіпілка")
             .putInt("${selectedSource}_refresh_minutes", mins)
         if (selectedSource == "lapka") {
             editor.putInt("refresh_minutes", mins)
