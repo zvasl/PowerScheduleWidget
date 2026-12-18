@@ -221,8 +221,11 @@
             <TextView
                 android:id="@+id/widget_intervals"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="88dp"
                 android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:textStyle="bold"
                 android:text="Відключень немає"
                 android:textColor="#FFB8BBC2"
                 android:textSize="15sp"
