@@ -133,7 +133,7 @@ object ScheduleRepository {
 
     private fun powerOnIntervals(times: JSONObject): List<String> {
         val fmt = DateTimeFormatter.ofPattern("HH:mm")
-        val slots = times.keys().asSequence().filter { times.optString(it) == "1" }
+        val slots = times.keys().asSequence().filter { times.optString(it) == "1" || times.optString(it) == "10" }
             .mapNotNull { try { LocalTime.parse(it, fmt) } catch (_: Exception) { null } }.sorted().toList()
         if (slots.isEmpty()) return emptyList()
         val result = mutableListOf<String>()
@@ -150,7 +150,7 @@ object ScheduleRepository {
     fun cached(context: Context): ScheduleData? = try {
         val prefs = SecureStore.prefs(context)
         val active = source(context)
-        val raw = prefs.getString(cacheKey(active), null) ?: if (active == "lapka") prefs.getString("schedule_cache", null) else null ?: return null
+        val raw = (prefs.getString(cacheKey(active), null) ?: if (active == "lapka") prefs.getString("schedule_cache", null) else null) ?: return null
         val root = JSONObject(raw)
         val regionSlug = if (active == "lapka") prefs.getString("region_slug", "ternopil") ?: "ternopil" else "poweron"
         val queueId = if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1" else GROUP
