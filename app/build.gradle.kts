@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
+    // 0.8.21: keep the verified 0.8.20 ListView and apply refresh scroll after the full widget update.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 55
-        versionName = "0.8.20"
+        versionCode = 56
+        versionName = "0.8.21"
     }
 
     signingConfigs {
