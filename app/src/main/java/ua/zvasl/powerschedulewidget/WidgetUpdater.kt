@@ -11,8 +11,14 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.ConcurrentHashMap
 
 object WidgetUpdater {
+    private val scrollHandler = Handler(Looper.getMainLooper())
+    private val pendingScrolls = ConcurrentHashMap<Int, Runnable>()
+
     const val ACTION_TODAY = "ua.zvasl.powerschedulewidget.SHOW_TODAY"
     const val ACTION_TOMORROW = "ua.zvasl.powerschedulewidget.SHOW_TOMORROW"
     const val ACTION_REFRESH = "ua.zvasl.powerschedulewidget.REFRESH"
@@ -58,9 +64,7 @@ object WidgetUpdater {
         val scrollTarget = if (!tomorrow && adapterIntervals.isNotEmpty()) {
             IntervalFilter.firstActiveIndex(adapterIntervals)
         } else null
-        if (scrollTarget != null) {
-            views.setScrollPosition(R.id.widget_interval_list, scrollTarget)
-        }
+        pendingScrolls.remove(id)?.let(scrollHandler::removeCallbacks)
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
@@ -183,6 +187,32 @@ object WidgetUpdater {
         // every refresh loses the ListView's forward/backward scroll state.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         manager.updateAppWidget(id, views)
+
+        // Force a real movement before returning to the desired first-visible row.
+        // smoothScrollToPosition(target) alone may do nothing when target is already
+        // inside the two-row viewport.
+        if (scrollTarget != null && adapterIntervals.size > 1) {
+            val lastPosition = adapterIntervals.lastIndex
+            val moveToEnd = Runnable {
+                val endViews = RemoteViews(context.packageName, widgetLayout).apply {
+                    setScrollPosition(R.id.widget_interval_list, lastPosition)
+                }
+                manager.partiallyUpdateAppWidget(id, endViews)
+                val moveToTarget = object : Runnable {
+                    override fun run() {
+                        val targetViews = RemoteViews(context.packageName, widgetLayout).apply {
+                            setScrollPosition(R.id.widget_interval_list, scrollTarget)
+                        }
+                        manager.partiallyUpdateAppWidget(id, targetViews)
+                        pendingScrolls.remove(id, this)
+                    }
+                }
+                pendingScrolls[id] = moveToTarget
+                scrollHandler.postDelayed(moveToTarget, 450L)
+            }
+            pendingScrolls[id] = moveToEnd
+            scrollHandler.postDelayed(moveToEnd, 450L)
+        }
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
