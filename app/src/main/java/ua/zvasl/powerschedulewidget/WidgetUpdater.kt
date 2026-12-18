@@ -176,19 +176,10 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        manager.updateAppWidget(id, views)
+        // Notify the old collection first; then install the fresh adapter and its
+        // target position together so a later data-change callback cannot reset scrolling.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
-
-        // Apply the scroll position after Android has refreshed the RemoteViews collection.
-        val scrollRequest = androidx.work.OneTimeWorkRequestBuilder<WidgetScrollWorker>()
-            .setInitialDelay(1, java.util.concurrent.TimeUnit.SECONDS)
-            .setInputData(androidx.work.workDataOf("app_widget_id" to id))
-            .build()
-        androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
-            "power_schedule_scroll_$id",
-            androidx.work.ExistingWorkPolicy.REPLACE,
-            scrollRequest
-        )
+        manager.updateAppWidget(id, views)
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
