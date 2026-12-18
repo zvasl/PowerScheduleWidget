@@ -10,13 +10,14 @@ android {
     // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
     // 0.9.6: notification tap opens a confirmation dialog; settings include a test notification.
     // 0.9.7: clarify the notification and dialog text so users know to find the widget.
-    // Build trigger: include all 0.9.7 notification copy updates.
+    // 0.9.8: scale the status badge together with the status text.
+    // Build trigger: include the 0.9.8 status icon scaling update.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 69
-        versionName = "0.9.7"
+        versionCode = 70
+        versionName = "0.9.8"
     }
 
     signingConfigs {
