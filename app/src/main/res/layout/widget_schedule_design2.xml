@@ -203,7 +203,7 @@
                     android:layout_weight="1"
                     android:animateFirstView="false"
                     android:loopViews="false"
-                    android:background="@android:color/transparent"
+                    android:background="@android:color/transparent" />
             </LinearLayout>
             <TextView
                 android:id="@+id/widget_more_intervals"
