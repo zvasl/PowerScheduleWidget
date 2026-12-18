@@ -105,13 +105,13 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
 object ScheduleChangeNotification {
     const val EXTRA_SHOW_DIALOG = "ua.zvasl.powerschedulewidget.SHOW_SCHEDULE_CHANGED_DIALOG"
 
-    fun show(context: Context, notificationId: Int = 5101) {
+    fun show(context: Context, notificationId: Int = 5101): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (!manager.areNotificationsEnabled()) return
+        if (!manager.areNotificationsEnabled()) return false
 
         val channelId = "schedule_changes"
         if (Build.VERSION.SDK_INT >= 26) {
@@ -142,6 +142,7 @@ object ScheduleChangeNotification {
             .setContentIntent(contentIntent)
             .build()
         manager.notify(notificationId, notification)
+        return true
     }
 }
 
