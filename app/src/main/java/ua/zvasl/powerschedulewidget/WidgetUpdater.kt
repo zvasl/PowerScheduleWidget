@@ -190,8 +190,12 @@ object WidgetUpdater {
                 views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
-                views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
+                if (intervals.size >= 3) {
+                    views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
+                    views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
+                }
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
         }
