@@ -147,7 +147,8 @@ object ScheduleRepository {
         return result
     }
 
-    fun cached(context: Context): ScheduleData? = try {
+    fun cached(context: Context): ScheduleData? {
+        return try {
         val prefs = SecureStore.prefs(context)
         val active = source(context)
         val raw = (prefs.getString(cacheKey(active), null) ?: if (active == "lapka") prefs.getString("schedule_cache", null) else null) ?: return null
@@ -165,7 +166,8 @@ object ScheduleRepository {
             today, readList("tomorrowIntervals"), root.getBoolean("tomorrowPublished"), root.optString("updatedAt"),
             root.optString("source", "Lapka.help API"), root.optInt("todayRawCount", today.size), skipped,
             root.optString("sourceId", active))
-    } catch (_: Exception) { null }
+        } catch (_: Exception) { null }
+    }
 
     fun isCurrentData(context: Context, data: ScheduleData): Boolean {
         if (source(context) != data.sourceId) return false
