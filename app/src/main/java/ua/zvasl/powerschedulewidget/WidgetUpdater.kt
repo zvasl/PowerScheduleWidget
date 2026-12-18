@@ -56,8 +56,6 @@ object WidgetUpdater {
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         if (!tomorrow && adapterIntervals.isNotEmpty()) {
             val firstUpcoming = IntervalFilter.firstActiveIndex(adapterIntervals)
-            // setSelection stores the target even while the RemoteViews adapter is reconnecting.
-            views.setInt(R.id.widget_interval_list, "setSelection", firstUpcoming)
             views.setScrollPosition(R.id.widget_interval_list, firstUpcoming)
         }
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
