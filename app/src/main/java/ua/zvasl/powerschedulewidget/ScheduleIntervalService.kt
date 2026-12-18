@@ -63,7 +63,7 @@ private class ScheduleIntervalFactory(
             13f
         }
         val prefix = "${position + 1}."
-        val numberedInterval = SpannableString("$prefix  $interval").apply {
+        val numberedInterval = SpannableString("$prefix $interval").apply {
             setSpan(TypefaceSpan("monospace"), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         row.setTextViewText(R.id.widget_interval_text, numberedInterval)
