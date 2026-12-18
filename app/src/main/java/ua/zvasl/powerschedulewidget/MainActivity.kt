@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var displayNameSpinner: Spinner
     private lateinit var lapkaPanel: LinearLayout
     private lateinit var powerOnPanel: LinearLayout
+    private lateinit var scaleSettingsContainer: LinearLayout
+    private var scaleDesign = "design1"
     private lateinit var regionSpinner: Spinner
     private lateinit var queueSpinner: Spinner
     private lateinit var intervalSpinner: Spinner
@@ -226,6 +228,7 @@ class MainActivity : Activity() {
             val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
             intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
             sourceCaption.text = if (powerOn) "Обране джерело · PowerOn" else "Обране джерело · Lapka API"
+            if (::scaleSettingsContainer.isInitialized) renderScaleSettings()
         }
         sourceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
@@ -323,28 +326,34 @@ class MainActivity : Activity() {
         val prefs = SecureStore.prefs(this)
         val selector = Spinner(this).apply { adapter = spinnerAdapter(listOf("Design1", "Design2")); background = fieldBackground(); minimumHeight = dp(54) }
         content.addView(selector, LinearLayout.LayoutParams(-1, dp(56)))
-        val scaleContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(scaleContainer)
-        var selected = prefs.getString("widget_design", "design1") ?: "design1"
-        if (selected != "design2") selected = "design1"
-        selector.setSelection(if (selected == "design2") 1 else 0)
-        fun renderScaleProfile() { scaleContainer.removeAllViews(); addScaleSettings(scaleContainer, selected) }
-        renderScaleProfile()
+        scaleSettingsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(scaleSettingsContainer)
+        scaleDesign = prefs.getString("widget_design", "design1") ?: "design1"
+        if (scaleDesign != "design2") scaleDesign = "design1"
+        selector.setSelection(if (scaleDesign == "design2") 1 else 0)
+        renderScaleSettings()
         selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val next = if (position == 1) "design2" else "design1"
                 if (next == selected) return
-                selected = next
-                prefs.edit().putString("widget_design", selected).apply()
-                renderScaleProfile()
+                scaleDesign = next
+                prefs.edit().putString("widget_design", scaleDesign).apply()
+                renderScaleSettings()
                 WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
-                Toast.makeText(this@MainActivity, "Увімкнено ${if (selected == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Увімкнено ${if (scaleDesign == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
             }
         }
     }
-    private fun addScaleSettings(content: LinearLayout, design: String) {
-        val scalePrefix = "${ScheduleRepository.source(this)}_${design}"
+    private fun renderScaleSettings() {
+        if (!::scaleSettingsContainer.isInitialized) return
+        scaleSettingsContainer.removeAllViews()
+        val sourceId = if (::sourceSpinner.isInitialized && sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
+        addScaleSettings(scaleSettingsContainer, scaleDesign, sourceId)
+    }
+
+    private fun addScaleSettings(content: LinearLayout, design: String, sourceId: String) {
+        val scalePrefix = "${sourceId}_${design}"
         content.addView(label("Масштаб елементів віджета", 19f, Color.WHITE).apply {
             setPadding(0, dp(24), 0, dp(6))
         })
