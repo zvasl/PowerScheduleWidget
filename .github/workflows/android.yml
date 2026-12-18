@@ -1,9 +1,9 @@
-name: Android APK - Vertical Scroll Arrow 0.8.9
+name: Android APK - Refresh Scroll Fix 0.8.10
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2", "feature/fix-two-visible-intervals-v0.8.3", "feature/diagnose-missing-interval-v0.8.4", "feature/all-intervals-total-count-v0.8.5", "feature/reset-list-position-on-refresh-v0.8.6", "feature/swipe-hint-scale-v0.8.7", "feature/widget-load-fix-v0.8.8", "feature/vertical-red-scroll-arrow-v0.8.9" ]
+    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2", "feature/fix-two-visible-intervals-v0.8.3", "feature/diagnose-missing-interval-v0.8.4", "feature/all-intervals-total-count-v0.8.5", "feature/reset-list-position-on-refresh-v0.8.6", "feature/swipe-hint-scale-v0.8.7", "feature/widget-load-fix-v0.8.8", "feature/vertical-red-scroll-arrow-v0.8.9", "feature/refresh-scroll-fix-v0.8.10" ]
 
 permissions:
   contents: read
