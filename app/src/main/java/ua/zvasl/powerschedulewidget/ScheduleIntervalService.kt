@@ -34,6 +34,7 @@ private class ScheduleIntervalFactory(
 ) : RemoteViewsService.RemoteViewsFactory {
     private var intervals: List<String> = emptyList()
     private val tomorrow = intent.getBooleanExtra("tomorrow", false)
+    private val showIntervals = intent.getBooleanExtra("show_intervals", true)
     private val design2 = intent.getBooleanExtra("design2", false)
     private val compact = intent.getBooleanExtra("compact", false)
     private val scale = intent.getFloatExtra("interval_scale", 1f)
@@ -43,7 +44,7 @@ private class ScheduleIntervalFactory(
     override fun onDataSetChanged() {
         val data = ScheduleRepository.cached(context)
         val source = if (tomorrow) data?.tomorrowIntervals.orEmpty() else data?.todayIntervals.orEmpty()
-        intervals = if (tomorrow) source else IntervalFilter.activeToday(source)
+        intervals = if (!showIntervals) emptyList() else if (tomorrow) source else IntervalFilter.activeToday(source)
     }
 
     override fun onDestroy() {
