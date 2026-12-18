@@ -183,6 +183,16 @@ object WidgetUpdater {
         // every refresh loses the ListView's forward/backward scroll state.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         manager.updateAppWidget(id, views)
+
+        // Apply the target position as a separate partial update after the full
+        // RemoteViews update. This keeps the stable adapter intact while ensuring
+        // the scroll command is not applied before the refreshed widget hierarchy.
+        if (scrollTarget != null) {
+            val scrollViews = RemoteViews(context.packageName, widgetLayout).apply {
+                setScrollPosition(R.id.widget_interval_list, scrollTarget)
+            }
+            manager.partiallyUpdateAppWidget(id, scrollViews)
+        }
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
