@@ -13,13 +13,14 @@ android {
     // 0.9.8: scale the status badge together with the status text.
     // 0.9.10: show the app version at the bottom of settings with extra navigation space.
     // 0.9.11: add an independent scale control for the status icon.
+    // 0.9.12: move the single Save and Update button to immediately above the app version.
     // Build trigger: independent status icon scaling control.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 73
-        versionName = "0.9.11"
+        versionCode = 74
+        versionName = "0.9.12"
     }
 
     signingConfigs {
