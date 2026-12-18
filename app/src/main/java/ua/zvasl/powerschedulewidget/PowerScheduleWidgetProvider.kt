@@ -102,6 +102,41 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
     }
 }
 
+class WidgetScrollWorker(
+    context: Context,
+    params: androidx.work.WorkerParameters
+) : androidx.work.Worker(context, params) {
+    override fun doWork(): Result {
+        val id = inputData.getInt("app_widget_id", AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return Result.success()
+
+        val manager = AppWidgetManager.getInstance(applicationContext)
+        val data = ScheduleRepository.cached(applicationContext) ?: return Result.success()
+        if (SecureStore.prefs(applicationContext).getBoolean("widget_${id}_tomorrow", false)) {
+            return Result.success()
+        }
+
+        val options = manager.getAppWidgetOptions(id)
+        val minWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val compact = minWidthDp in 1 until 260
+        val design2 = (SecureStore.prefs(applicationContext).getString("widget_design", "design1") ?: "design1") == "design2"
+        val layout = when {
+            design2 && compact -> R.layout.widget_schedule_compact_design2
+            design2 -> R.layout.widget_schedule_design2
+            compact -> R.layout.widget_schedule_compact
+            else -> R.layout.widget_schedule
+        }
+
+        if (data.todayIntervals.isEmpty()) return Result.success()
+        val position = IntervalFilter.firstActiveIndex(data.todayIntervals)
+        val scrollUpdate = android.widget.RemoteViews(applicationContext.packageName, layout).apply {
+            setScrollPosition(R.id.widget_interval_list, position)
+        }
+        manager.partiallyUpdateAppWidget(id, scrollUpdate)
+        return Result.success()
+    }
+}
+
 class ScheduleRefreshWorker(
     context: Context,
     params: androidx.work.WorkerParameters
