@@ -8,6 +8,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -83,8 +84,8 @@ object ScheduleRepository {
 
     private fun fetchPowerOn(context: Context): ScheduleData {
         val now = ZonedDateTime.now(zone)
-        val after = now.toLocalDate().minusDays(1).atTime(12, 0).atZone(zone)
-        val before = now.toLocalDate().plusDays(2).atStartOfDay(zone)
+        val after = now.toLocalDate().minusDays(1).atTime(12, 0).atZone(ZoneOffset.UTC)
+        val before = now.toLocalDate().plusDays(1).atStartOfDay(ZoneOffset.UTC)
         val query = "before=${enc(before.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
             "&after=${enc(after.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
             "&group%5B%5D=${enc(GROUP)}&time=$CITY_ID$STREET_ID$HOUSE"
