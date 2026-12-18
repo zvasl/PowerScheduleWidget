@@ -180,6 +180,13 @@ class MainActivity : Activity() {
         content.addView(notificationSwitch)
         notificationStatusView = label("", 12f, 0xFFFFD166.toInt())
         content.addView(notificationStatusView)
+        content.addView(Button(this).apply {
+            text = "Тест сповіщення"
+            setOnClickListener {
+                ScheduleChangeNotification.show(this@MainActivity, 5102)
+                Toast.makeText(this@MainActivity, "Тестове сповіщення надіслано", Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(-1, dp(48)))
         notificationSettingsButton = Button(this).apply {
             text = "Відкрити налаштування дозволів"
             setOnClickListener {
@@ -205,6 +212,7 @@ class MainActivity : Activity() {
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        showScheduleChangedDialogIfRequested(intent)
 
         val savedRegion = prefs.getString("region_slug", "ternopil") ?: "ternopil"
         regionSpinner.setSelection(regions.indexOfFirst { it.slug == savedRegion }.takeIf { it >= 0 } ?: regions.indexOfFirst { it.slug == "ternopil" })
@@ -244,6 +252,22 @@ class MainActivity : Activity() {
         super.onResume()
         if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
         refresh()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        showScheduleChangedDialogIfRequested(intent)
+    }
+
+    private fun showScheduleChangedDialogIfRequested(intent: Intent?) {
+        if (intent?.getBooleanExtra(ScheduleChangeNotification.EXTRA_SHOW_DIALOG, false) != true) return
+        intent.removeExtra(ScheduleChangeNotification.EXTRA_SHOW_DIALOG)
+        android.app.AlertDialog.Builder(this)
+            .setMessage("Графік для твого регіону змінився. Переглянь.")
+            .setPositiveButton("ОК") { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
     }
 
     private fun updateNotificationPermissionUi() {
