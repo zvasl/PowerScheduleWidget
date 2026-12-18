@@ -10,6 +10,7 @@ import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import android.net.Uri
 
 object WidgetUpdater {
     const val ACTION_TODAY = "ua.zvasl.powerschedulewidget.SHOW_TODAY"
@@ -37,6 +38,16 @@ object WidgetUpdater {
             else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
+        val adapterIntent = Intent(context, ScheduleIntervalService::class.java).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            putExtra("tomorrow", tomorrow)
+            putExtra("design2", design2)
+            putExtra("compact", compact)
+            putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
+            data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
+        }
+        views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
+        views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
         val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
@@ -59,6 +70,7 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
+        views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals") * 0.85f)
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
@@ -90,9 +102,8 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_status_subtitle, error ?: "Відкрийте застосунок для перевірки")
             views.setTextViewText(R.id.widget_status_icon, "!")
             views.setInt(R.id.widget_status_icon, "setBackgroundResource", statusCircleYellowDrawable)
-            views.removeAllViews(R.id.widget_interval_container)
-            views.setViewVisibility(R.id.widget_interval_container, View.GONE)
-            views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
             views.setTextViewText(R.id.widget_intervals, "Оновіть дані в застосунку.")
             views.setTextViewText(R.id.widget_updated, "Оновлення не виконано")
         } else {
@@ -117,25 +128,27 @@ object WidgetUpdater {
                 views.setInt(R.id.widget_status_icon, "setBackgroundResource", if (data.isOffNow) statusCircleRedDrawable else statusCircleDrawable)
             }
 
-            val intervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
+            val sourceIntervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
+            val intervals = if (tomorrow) sourceIntervals else IntervalFilter.activeToday(sourceIntervals)
             val showIntervals = !tomorrow || data.tomorrowPublished
-            views.removeAllViews(R.id.widget_interval_container)
+            views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
             if (!showIntervals) {
-                views.setViewVisibility(R.id.widget_interval_container, View.GONE)
-                views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
                 views.setTextViewText(R.id.widget_intervals, "Графік на завтра ще не опублікований.")
             } else if (intervals.isEmpty()) {
-                views.setViewVisibility(R.id.widget_interval_container, View.GONE)
-                views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
-                views.setTextViewText(R.id.widget_intervals, if (tomorrow) "Відключень за графіком немає" else "Не вимикатимуть")
+                val emptyMessage = if (tomorrow) {
+                    "Відключень за графіком немає"
+                } else if (sourceIntervals.isNotEmpty()) {
+                    "Заплановані відключення завершилися"
+                } else {
+                    "Не вимикатимуть"
+                }
+                views.setTextViewText(R.id.widget_intervals, emptyMessage)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                views.setViewVisibility(R.id.widget_interval_container, View.VISIBLE)
-                intervals.forEach { interval ->
-                    val pill = RemoteViews(context.packageName, if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item)
-                    pill.setTextViewText(R.id.widget_interval_text, interval)
-                    pill.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, pillBase * scale("scale_intervals"))
-                    views.addView(R.id.widget_interval_container, pill)
+                if (intervals.size > 2) {
+                    views.setTextViewText(R.id.widget_more_intervals, "Ще ${intervals.size - 2}")
+                    views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
                 }
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
@@ -153,6 +166,7 @@ object WidgetUpdater {
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
         manager.updateAppWidget(id, views)
+        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
