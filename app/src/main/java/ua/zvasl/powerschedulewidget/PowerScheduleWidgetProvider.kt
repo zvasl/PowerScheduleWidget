@@ -102,6 +102,49 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
     }
 }
 
+object ScheduleChangeNotification {
+    const val EXTRA_SHOW_DIALOG = "ua.zvasl.powerschedulewidget.SHOW_SCHEDULE_CHANGED_DIALOG"
+
+    fun show(context: Context, notificationId: Int = 5101) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!manager.areNotificationsEnabled()) return
+
+        val channelId = "schedule_changes"
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(
+                channelId,
+                "Зміни графіка відключень",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "Сповіщення про зміни годин відключень для вашої черги" }
+            manager.createNotificationChannel(channel)
+        }
+
+        val openDialog = Intent(context, MainActivity::class.java).apply {
+            putExtra(EXTRA_SHOW_DIALOG, true)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val contentIntent = PendingIntent.getActivity(
+            context, notificationId, openDialog,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val message = "Графік для твого регіону змінився. Переглянь."
+        val notification = android.app.Notification.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Графік світла")
+            .setContentText(message)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(message))
+            .setPriority(android.app.Notification.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(contentIntent)
+            .build()
+        manager.notify(notificationId, notification)
+    }
+}
+
 class ScheduleRefreshWorker(
     context: Context,
     params: androidx.work.WorkerParameters
@@ -174,40 +217,7 @@ class ScheduleRefreshWorker(
     }
 
     private fun notifyScheduleChanged(data: ScheduleData) {
-        val context = applicationContext
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (!manager.areNotificationsEnabled()) return
-
-        val channelId = "schedule_changes"
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(
-                channelId,
-                "Зміни графіка відключень",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "Сповіщення про зміни годин відключень для вашої черги" }
-            manager.createNotificationChannel(channel)
-        }
-
-        val message = "Увага! Є зміни в графіку відключення світла для черги ${data.queue}."
-        val openApp = PendingIntent.getActivity(
-            context, 5101,
-            android.content.Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = android.app.Notification.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Графік світла")
-            .setContentText(message)
-            .setStyle(android.app.Notification.BigTextStyle().bigText(message))
-            .setPriority(android.app.Notification.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(openApp)
-            .build()
-        manager.notify(5101, notification)
+        ScheduleChangeNotification.show(applicationContext, 5101)
     }
 
     companion object {
