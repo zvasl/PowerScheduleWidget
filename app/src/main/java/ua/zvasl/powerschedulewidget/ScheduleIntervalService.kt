@@ -3,6 +3,9 @@ package ua.zvasl.powerschedulewidget
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -59,7 +62,11 @@ private class ScheduleIntervalFactory(
         } else {
             13f
         }
-        row.setTextViewText(R.id.widget_interval_text, interval)
+        val prefix = "${position + 1}."
+        val numberedInterval = SpannableString("$prefix  $interval").apply {
+            setSpan(TypefaceSpan("monospace"), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        row.setTextViewText(R.id.widget_interval_text, numberedInterval)
         row.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, baseSize * scale)
         return row
     }
