@@ -59,7 +59,15 @@ object WidgetUpdater {
             IntervalFilter.firstActiveIndex(adapterIntervals)
         } else null
         if (scrollTarget != null) {
+            // A single setScrollPosition behaves like ListView selection: if the
+            // target is already visible as row 2, it does not move the viewport.
+            // Select the desired first row, then the desired second row. This
+            // forces a one-row move in either direction while keeping both rows
+            // of the target pair visible at the top of the bounded ListView.
             views.setScrollPosition(R.id.widget_interval_list, scrollTarget)
+            if (scrollTarget + 1 < adapterIntervals.size) {
+                views.setScrollPosition(R.id.widget_interval_list, scrollTarget + 1)
+            }
         }
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
