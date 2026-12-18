@@ -44,6 +44,7 @@ object WidgetUpdater {
             tomorrow -> data.tomorrowIntervals
             else -> data.todayIntervals
         }
+        val scrollKey = if (!tomorrow && adapterIntervals.isNotEmpty()) IntervalFilter.firstActiveIndex(adapterIntervals) else 0
         val adapterIntent = Intent(context, ScheduleIntervalService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             putExtra("tomorrow", tomorrow)
@@ -51,7 +52,7 @@ object WidgetUpdater {
             putExtra("compact", compact)
             putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
             // Stable adapter identity: refresh data through the service factory, not a new adapter instance.
-            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}")
+            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/$scrollKey")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
@@ -59,15 +60,10 @@ object WidgetUpdater {
             IntervalFilter.firstActiveIndex(adapterIntervals)
         } else null
         if (scrollTarget != null) {
-            // A single setScrollPosition behaves like ListView selection: if the
-            // target is already visible as row 2, it does not move the viewport.
-            // Select the desired first row, then the desired second row. This
-            // forces a one-row move in either direction while keeping both rows
-            // of the target pair visible at the top of the bounded ListView.
+            // The adapter URI includes the calculated target position. When the
+            // active pair changes, Android receives a fresh adapter identity;
+            // apply one exact position instead of competing scroll commands.
             views.setScrollPosition(R.id.widget_interval_list, scrollTarget)
-            if (scrollTarget + 1 < adapterIntervals.size) {
-                views.setScrollPosition(R.id.widget_interval_list, scrollTarget + 1)
-            }
         }
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
