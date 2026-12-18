@@ -1,6 +1,7 @@
 package ua.zvasl.powerschedulewidget
 
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import android.text.SpannableString
@@ -11,18 +12,6 @@ import java.time.format.DateTimeFormatter
 
 object IntervalFilter {
     private val rangePattern = Regex("""(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})""")
-
-    fun activeToday(intervals: List<String>, now: LocalTime = LocalTime.now()): List<String> {
-        return intervals.filter { interval ->
-            val match = rangePattern.find(interval) ?: return@filter true
-            val end = try {
-                LocalTime.parse(match.groupValues[2], DateTimeFormatter.ofPattern("HH:mm"))
-            } catch (_: Exception) {
-                return@filter true
-            }
-            end.isAfter(now)
-        }
-    }
 
     fun firstActiveIndex(intervals: List<String>, now: LocalTime = LocalTime.now()): Int {
         if (intervals.isEmpty()) return 0
@@ -36,7 +25,6 @@ object IntervalFilter {
             }
             end.isAfter(now)
         }
-        // Keep the final two scheduled intervals visible as the automatic-scroll limit.
         val lastAllowedStart = (intervals.size - 2).coerceAtLeast(0)
         val target = if (firstUpcoming >= 0) firstUpcoming else lastAllowedStart
         return target.coerceAtMost(lastAllowedStart)
@@ -44,9 +32,8 @@ object IntervalFilter {
 }
 
 class ScheduleIntervalService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsService.RemoteViewsFactory {
-        return ScheduleIntervalFactory(applicationContext, intent)
-    }
+    override fun onGetViewFactory(intent: Intent): RemoteViewsService.RemoteViewsFactory =
+        ScheduleIntervalFactory(applicationContext, intent)
 }
 
 private class ScheduleIntervalFactory(
@@ -65,8 +52,6 @@ private class ScheduleIntervalFactory(
     override fun onCreate() = Unit
 
     override fun onDataSetChanged() {
-        // The adapter intent is intentionally stable, so read the latest state from
-        // local preferences/cache whenever Android asks the factory to refresh.
         val prefs = SecureStore.prefs(context)
         val tomorrow = prefs.getBoolean("widget_${appWidgetId}_tomorrow", false)
         val data = ScheduleRepository.cached(context)
@@ -76,7 +61,6 @@ private class ScheduleIntervalFactory(
             tomorrow -> data.tomorrowIntervals
             else -> data.todayIntervals
         }
-
         val design = prefs.getString("widget_design", "design1") ?: "design1"
         design2 = design == "design2"
         val options = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
@@ -85,28 +69,33 @@ private class ScheduleIntervalFactory(
         scale = prefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f
     }
 
-    override fun onDestroy() {
-        intervals = emptyList()
-    }
+    override fun onDestroy() { intervals = emptyList() }
 
-    override fun getCount(): Int = intervals.size
+    // One StackView item is a page of two consecutive intervals.
+    override fun getCount(): Int = (intervals.size + 1) / 2
 
     override fun getViewAt(position: Int): RemoteViews? {
-        val interval = intervals.getOrNull(position) ?: return null
-        val layout = if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item
-        val row = RemoteViews(context.packageName, layout)
-        val baseSize = if (design2) {
-            if (compact) 15f else 18f
-        } else {
-            13f
+        if (position !in 0 until getCount()) return null
+        val layout = if (design2) R.layout.widget_interval_page_design2 else R.layout.widget_interval_page
+        val page = RemoteViews(context.packageName, layout)
+        val baseSize = if (design2) { if (compact) 15f else 18f } else 13f
+        for (slot in 0..1) {
+            val intervalIndex = position * 2 + slot
+            val textId = if (slot == 0) R.id.widget_interval_text_1 else R.id.widget_interval_text_2
+            val interval = intervals.getOrNull(intervalIndex)
+            if (interval == null) {
+                page.setViewVisibility(textId, View.GONE)
+            } else {
+                val prefix = "${intervalIndex + 1}."
+                val numbered = SpannableString("$prefix $interval").apply {
+                    setSpan(TypefaceSpan("monospace"), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                page.setTextViewText(textId, numbered)
+                page.setTextViewTextSize(textId, android.util.TypedValue.COMPLEX_UNIT_SP, baseSize * scale)
+                page.setViewVisibility(textId, View.VISIBLE)
+            }
         }
-        val prefix = "${position + 1}."
-        val numberedInterval = SpannableString("$prefix $interval").apply {
-            setSpan(TypefaceSpan("monospace"), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        row.setTextViewText(R.id.widget_interval_text, numberedInterval)
-        row.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, baseSize * scale)
-        return row
+        return page
     }
 
     override fun getLoadingView(): RemoteViews? = null
