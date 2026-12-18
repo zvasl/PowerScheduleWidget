@@ -306,13 +306,20 @@ class MainActivity : Activity() {
 
     private fun migrateScaleProfiles() {
         val prefs = SecureStore.prefs(this)
-        if (prefs.getBoolean("design_scale_profiles_migrated", false)) return
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
             "scale_intervals", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
         keys.forEach { key ->
             val target = "lapka_design1_$key"
-            if (!prefs.contains(target) && prefs.contains(key)) editor.putInt(target, prefs.getInt(key, 100))
+            if (!prefs.contains(target)) {
+                val design1Key = "design1_$key"
+                val value = when {
+                    prefs.contains(design1Key) -> prefs.getInt(design1Key, 100)
+                    prefs.contains(key) -> prefs.getInt(key, 100)
+                    else -> 100
+                }
+                editor.putInt(target, value)
+            }
         }
         if (!prefs.contains("lapka_refresh_minutes") && prefs.contains("refresh_minutes")) {
             editor.putInt("lapka_refresh_minutes", prefs.getInt("refresh_minutes", 30))
