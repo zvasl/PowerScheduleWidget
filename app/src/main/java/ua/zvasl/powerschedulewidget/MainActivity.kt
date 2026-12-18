@@ -382,7 +382,7 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_date", "Дата"),
             ScaleControl("${scalePrefix}_scale_status", "Статус «Є світло / Немає світла»"),
             ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
-            ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення «СЛАВА БЕЗ ВИМКНЕНЬ»"),
+            ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення «Сьогодні без вимкнень»"),
             ScaleControl("${scalePrefix}_scale_unpublished", "Повідомлення «Графік на завтра не опубліковано»"),
             ScaleControl("${scalePrefix}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
             ScaleControl("${scalePrefix}_scale_updated", "Час останнього оновлення"),
