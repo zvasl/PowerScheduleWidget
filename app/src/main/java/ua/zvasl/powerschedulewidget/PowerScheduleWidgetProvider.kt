@@ -123,9 +123,8 @@ object ScheduleChangeNotification {
             manager.createNotificationChannel(channel)
         }
 
-        val openDialog = Intent(context, MainActivity::class.java).apply {
-            putExtra(EXTRA_SHOW_DIALOG, true)
-            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val openDialog = Intent(context, NotificationDialogActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         val contentIntent = PendingIntent.getActivity(
             context, notificationId, openDialog,
