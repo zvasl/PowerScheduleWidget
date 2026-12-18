@@ -131,7 +131,7 @@ object ScheduleChangeNotification {
             context, notificationId, openDialog,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val message = "Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити оновлений графік."
+        val message = "Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити зміни в оновленому графіку."
         val notification = android.app.Notification.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Графік світла")
