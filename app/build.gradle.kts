@@ -14,12 +14,13 @@ android {
     // 0.9.10: show the app version at the bottom of settings with extra navigation space.
     // 0.9.11: add an independent scale control for the status icon.
     // 0.9.13: rebuild from the 0.9.11 baseline with the single save/update button moved above the version.
+    // 0.9.14: distinguish a missing PowerOn schedule from a published schedule with no planned outages today; reuse the no-outages message scale.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 75
-        versionName = "0.9.13"
+        versionCode = 76
+        versionName = "0.9.14"
     }
 
     signingConfigs {
