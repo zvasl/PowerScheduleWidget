@@ -23,6 +23,19 @@ object IntervalFilter {
             end.isAfter(now)
         }
     }
+
+    fun firstActiveIndex(intervals: List<String>, now: LocalTime = LocalTime.now()): Int {
+        val formatter = DateTimeFormatter.ofPattern("HH:mm")
+        return intervals.indexOfFirst { interval ->
+            val match = rangePattern.find(interval) ?: return@indexOfFirst true
+            val end = try {
+                LocalTime.parse(match.groupValues[2], formatter)
+            } catch (_: Exception) {
+                return@indexOfFirst true
+            }
+            end.isAfter(now)
+        }.let { if (it >= 0) it else 0 }
+    }
 }
 
 class ScheduleIntervalService : RemoteViewsService() {
