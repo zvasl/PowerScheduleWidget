@@ -50,8 +50,8 @@ object WidgetUpdater {
             putExtra("design2", design2)
             putExtra("compact", compact)
             putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
-            putStringArrayListExtra("intervals", ArrayList(adapterIntervals))
-            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
+            // Stable adapter identity: refresh data through the service factory, not a new adapter instance.
+            this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
         views.setViewVisibility(R.id.widget_scroll_arrow, if (adapterIntervals.size >= 3) View.VISIBLE else View.GONE)
@@ -178,17 +178,11 @@ object WidgetUpdater {
             views.setInt(R.id.widget_today, "setBackgroundResource", activeTabDrawable)
             views.setInt(R.id.widget_tomorrow, "setBackgroundResource", tabsBackgroundDrawable)
         }
-        // Install the RemoteViews and its new adapter FIRST. The old order notified
-        // the previous adapter and then replaced it, which discarded forward scroll
-        // requests (for example position 0 -> 1). Refresh the newly installed adapter,
-        // then send the scroll target as the final ListView action.
-        manager.updateAppWidget(id, views)
+        // Keep the adapter instance stable. Refresh its data first, then submit the
+        // new RemoteViews containing the target position. Recreating the adapter on
+        // every refresh loses the ListView's forward/backward scroll state.
         manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
-        if (scrollTarget != null) {
-            val scrollViews = RemoteViews(context.packageName, widgetLayout)
-            scrollViews.setScrollPosition(R.id.widget_interval_list, scrollTarget)
-            manager.partiallyUpdateAppWidget(id, scrollViews)
-        }
+        manager.updateAppWidget(id, views)
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
