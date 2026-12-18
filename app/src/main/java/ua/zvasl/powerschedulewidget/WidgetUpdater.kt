@@ -37,7 +37,7 @@ object WidgetUpdater {
             else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
-        fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(70, 150) / 100f
+        fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
         val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
         val dateBase = if (design2) { if (compact) 15f else 17f } else 12f
