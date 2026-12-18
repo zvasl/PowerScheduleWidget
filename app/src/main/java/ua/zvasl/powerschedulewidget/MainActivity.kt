@@ -336,7 +336,7 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val next = if (position == 1) "design2" else "design1"
-                if (next == selected) return
+                if (next == scaleDesign) return
                 scaleDesign = next
                 prefs.edit().putString("widget_design", scaleDesign).apply()
                 renderScaleSettings()
