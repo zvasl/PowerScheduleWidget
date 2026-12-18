@@ -50,3 +50,8 @@ The API and schedules are provided "as is"; check the official operator page for
 ## Build
 
 GitHub Actions builds a debug APK with JDK 17 and Android SDK platform 35. The APK is a development build until the current workflow completes and the app is tested on a real device.
+
+## Widget interval collection implementation (0.8.23)
+
+- Outage rows are submitted as an inline `RemoteCollectionItems` collection through AndroidX `RemoteViewsCompat`, instead of refreshing a `RemoteViewsService` factory.
+- The widget receives the interval rows and its requested scroll position in the same update; the existing two-row ListView layout and swipe interaction are retained.
