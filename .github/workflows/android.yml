@@ -1,9 +1,9 @@
-name: Android APK - All Intervals 0.8.5
+name: Android APK - Reset List Position 0.8.6
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2", "feature/fix-two-visible-intervals-v0.8.3", "feature/diagnose-missing-interval-v0.8.4", "feature/all-intervals-total-count-v0.8.5" ]
+    branches: [ "main", "feature/combined-designs-independent-scales-0.8.0", "feature/scale-min-25-v0.8.1", "feature/scrolling-intervals-auto-prune-v0.8.2", "feature/fix-two-visible-intervals-v0.8.3", "feature/diagnose-missing-interval-v0.8.4", "feature/all-intervals-total-count-v0.8.5", "feature/reset-list-position-on-refresh-v0.8.6" ]
 
 permissions:
   contents: read
