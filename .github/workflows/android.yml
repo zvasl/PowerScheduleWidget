@@ -1,4 +1,5 @@
 name: Android APK - Refresh and Auto Scroll 0.8.12
+# Builds the signed 0.8.12 APK for device verification.
 
 on:
   workflow_dispatch:
