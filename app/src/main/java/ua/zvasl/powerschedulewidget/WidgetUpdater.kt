@@ -90,7 +90,12 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, dateBase * scale("scale_date"))
         views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
-        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
+        val specialMessageScale = when {
+            tomorrow && data?.tomorrowPublished == false -> scale("scale_unpublished")
+            !tomorrow && data != null && !data.isOffNow && data.todayIntervals.isEmpty() -> scale("scale_no_outages")
+            else -> scale("scale_intervals")
+        }
+        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * specialMessageScale)
         views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
@@ -164,7 +169,7 @@ object WidgetUpdater {
                 } else if (sourceIntervals.isNotEmpty()) {
                     "Заплановані відключення завершилися"
                 } else {
-                    "Не вимикатимуть"
+                    "СЛАВА БЕЗ ВИМКНЕНЬ"
                 }
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
             } else {
