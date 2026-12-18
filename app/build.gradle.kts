@@ -7,6 +7,7 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
+    // 0.8.11: retain the final two scheduled intervals in the automatic scroll window.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
