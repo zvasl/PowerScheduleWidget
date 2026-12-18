@@ -23,6 +23,10 @@ class MainActivity : Activity() {
 
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var keyInput: EditText
+    private lateinit var sourceSpinner: Spinner
+    private lateinit var displayNameSpinner: Spinner
+    private lateinit var lapkaPanel: LinearLayout
+    private lateinit var powerOnPanel: LinearLayout
     private lateinit var regionSpinner: Spinner
     private lateinit var queueSpinner: Spinner
     private lateinit var intervalSpinner: Spinner
@@ -79,7 +83,8 @@ class MainActivity : Activity() {
         scroll.addView(content)
 
         content.addView(label("Графік відключень", 27f, Color.WHITE))
-        content.addView(label("Обраний регіон · Lapka API", 14f, 0xFFB8BBC2.toInt()))
+        val sourceCaption = label("Обраний регіон · Lapka API", 14f, 0xFFB8BBC2.toInt())
+        content.addView(sourceCaption)
         statusView = label("Перевіряємо графік…", 22f, 0xFFFFD166.toInt()).apply { setPadding(0, 22, 0, 8) }
         content.addView(statusView)
 
@@ -98,8 +103,17 @@ class MainActivity : Activity() {
         })
 
         content.addView(label("Налаштування", 21f, Color.WHITE).apply { setPadding(0, 24, 0, 8) })
-        content.addView(label("Особистий API-ключ Lapka — зберігається зашифрованим на телефоні", 13f, 0xFFB8BBC2.toInt()))
-        content.addView(label("API-КЛЮЧ LAPKA", 13f, 0xFFFFD166.toInt()))
+        content.addView(label("Джерело графіка", 13f, 0xFFB8BBC2.toInt()))
+        sourceSpinner = Spinner(this).apply {
+            adapter = spinnerAdapter(listOf("Lapka", "PowerOn"))
+            background = fieldBackground()
+            minimumHeight = dp(54)
+        }
+        content.addView(sourceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        lapkaPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(lapkaPanel)
+        lapkaPanel.addView(label("Особистий API-ключ Lapka — зберігається зашифрованим на телефоні", 13f, 0xFFB8BBC2.toInt()))
+        lapkaPanel.addView(label("API-КЛЮЧ LAPKA", 13f, 0xFFFFD166.toInt()))
 
         keyInput = EditText(this).apply {
             hint = "Вставте ключ lpk_live_…"
@@ -114,30 +128,39 @@ class MainActivity : Activity() {
             background = fieldBackground()
             minimumHeight = dp(54)
         }
-        content.addView(keyInput, LinearLayout.LayoutParams(-1, dp(56)))
+        lapkaPanel.addView(keyInput, LinearLayout.LayoutParams(-1, dp(56)))
         val keySaved = SecureStore.apiKey(this).orEmpty().isNotBlank()
         keyStatusView = label(
             if (keySaved) "Ключ уже збережено. Введіть новий лише для заміни." else "Ключ ще не додано. Натисніть поле та вставте свій ключ.",
             12f, 0xFF9EA3AD.toInt()
         )
-        content.addView(keyStatusView)
+        lapkaPanel.addView(keyStatusView)
 
-        content.addView(label("Область", 13f, 0xFFB8BBC2.toInt()))
+        lapkaPanel.addView(label("Область", 13f, 0xFFB8BBC2.toInt()))
         regionSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(regions.map { it.title })
             background = fieldBackground()
             minimumHeight = dp(54)
         }
-        content.addView(regionSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        lapkaPanel.addView(regionSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
-        content.addView(label("Черга", 13f, 0xFFB8BBC2.toInt()))
+        lapkaPanel.addView(label("Черга", 13f, 0xFFB8BBC2.toInt()))
         queueSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(queues)
             background = fieldBackground()
             minimumHeight = dp(54)
         }
-        content.addView(queueSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        lapkaPanel.addView(queueSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
+        powerOnPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        powerOnPanel.addView(label("Назва на віджеті", 13f, 0xFFB8BBC2.toInt()))
+        displayNameSpinner = Spinner(this).apply {
+            adapter = spinnerAdapter(listOf("Теофіпілка", "Козова"))
+            background = fieldBackground()
+            minimumHeight = dp(54)
+        }
+        powerOnPanel.addView(displayNameSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        content.addView(powerOnPanel)
         content.addView(label("Частота оновлення", 13f, 0xFFB8BBC2.toInt()))
         intervalSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(listOf("15 хв", "30 хв", "60 хв", "120 хв"))
@@ -193,6 +216,19 @@ class MainActivity : Activity() {
         val savedQueue = prefs.getString("queue_id", "3.1") ?: "3.1"
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt("refresh_minutes", 30)).coerceAtLeast(0))
+        sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
+        displayNameSpinner.setSelection(if ((prefs.getString("poweron_display_name", "Теофіпілка") ?: "Теофіпілка") == "Козова") 1 else 0)
+        fun updateSourcePanels() {
+            val powerOn = sourceSpinner.selectedItemPosition == 1
+            lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
+            powerOnPanel.visibility = if (powerOn) View.VISIBLE else View.GONE
+            sourceCaption.text = if (powerOn) "Обране джерело · PowerOn" else "Обране джерело · Lapka API"
+        }
+        sourceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) = updateSourcePanels()
+        }
+        updateSourcePanels()
 
         currentData = ScheduleRepository.cached(this)
         if (currentData != null) showData()
@@ -269,7 +305,7 @@ class MainActivity : Activity() {
             "scale_intervals", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
         keys.forEach { key ->
-            val target = "design1_$key"
+            val target = "lapka_design1_$key"
             if (!prefs.contains(target) && prefs.contains(key)) editor.putInt(target, prefs.getInt(key, 100))
         }
         editor.putBoolean("design_scale_profiles_migrated", true).apply()
@@ -302,6 +338,7 @@ class MainActivity : Activity() {
         }
     }
     private fun addScaleSettings(content: LinearLayout, design: String) {
+        val scalePrefix = "${ScheduleRepository.source(this)}_${design}"
         content.addView(label("Масштаб елементів віджета", 19f, Color.WHITE).apply {
             setPadding(0, dp(24), 0, dp(6))
         })
@@ -312,7 +349,7 @@ class MainActivity : Activity() {
 
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
-            ScaleControl("${design}_scale_title", "Назва «Графік відключень»"),
+            ScaleControl("${scalePrefix}_scale_title", "Назва «Графік відключень»"),
             ScaleControl("${design}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
             ScaleControl("${design}_scale_date", "Дата"),
             ScaleControl("${design}_scale_status", "Статус «Є світло / Немає світла»"),
@@ -325,13 +362,13 @@ class MainActivity : Activity() {
         )
         val prefs = SecureStore.prefs(this)
         val bars = mutableListOf<Pair<SeekBar, TextView>>()
-        val globalValue = label("${prefs.getInt("${design}_scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
+        val globalValue = label("${prefs.getInt("${scalePrefix}_scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
         content.addView(label("Загальний масштаб", 14f, Color.WHITE).apply {
             setPadding(0, dp(12), 0, dp(2))
         })
         content.addView(globalValue)
         fun updateGlobalValueColor() {
-            val global = prefs.getInt("${design}_scale_all", 100)
+            val global = prefs.getInt("${scalePrefix}_scale_all", 100)
             val matches = controls.all { prefs.getInt(it.key, 100) == global }
             globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
         }
@@ -346,7 +383,7 @@ class MainActivity : Activity() {
                 override fun onStartTrackingTouch(seekBar: SeekBar) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar) {
                     val value = seekBar.progress + 25
-                    val editor = prefs.edit().putInt("${design}_scale_all", value)
+                    val editor = prefs.edit().putInt("${scalePrefix}_scale_all", value)
                     controls.forEach { editor.putInt(it.key, value) }
                     editor.apply()
                     bars.forEach { (bar, text) ->
@@ -407,6 +444,8 @@ class MainActivity : Activity() {
     }
 
     private fun saveSettings() {
+        val prefs = SecureStore.prefs(this)
+        val selectedSource = if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
         val newKey = keyInput.text.toString().trim()
@@ -418,11 +457,15 @@ class MainActivity : Activity() {
             "Ключ не додано. Вставте особистий ключ Lapka."
         }
         val mins = listOf(15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
-        SecureStore.prefs(this).edit()
-            .putString("region_slug", selectedRegion.slug)
-            .putString("queue_id", selectedQueue)
+        val editor = prefs.edit()
+            .putString("schedule_source", selectedSource)
+            .putString("poweron_display_name", if (displayNameSpinner.selectedItemPosition == 1) "Козова" else "Теофіпілка")
             .putInt("refresh_minutes", mins)
-            .apply()
+        if (selectedSource == "lapka") {
+            editor.putString("region_slug", selectedRegion.slug)
+                .putString("queue_id", selectedQueue)
+        }
+        editor.apply()
         currentData = null
         statusView.text = "ОНОВЛЮЄМО ГРАФІК"
         statusView.setTextColor(0xFFFFD166.toInt())
@@ -459,7 +502,7 @@ class MainActivity : Activity() {
                         WidgetUpdater.render(this, cached)
                     } else {
                         statusView.text = e.message ?: "Не вдалося отримати графік"
-                        if (SecureStore.apiKey(this).isNullOrBlank()) {
+                        if (ScheduleRepository.source(this) == "lapka" && SecureStore.apiKey(this).isNullOrBlank()) {
                             keyStatusView.text = "Ключ не знайдено у сховищі. Додайте його ще раз."
                         }
                         intervalsView.text = "Перевірте ключ та інтернет-з'єднання."
@@ -483,7 +526,7 @@ class MainActivity : Activity() {
             else 0xFF53D58A.toInt()
         )
         val list = if (showingTomorrow) data.tomorrowIntervals else data.todayIntervals
-        intervalsView.text = if (showingTomorrow && !published) "Lapka ще не отримала опублікований графік на завтра."
+        intervalsView.text = if (showingTomorrow && !published) "${data.source} ще не отримало опублікований графік на завтра."
         else if (list.isEmpty()) "За опублікованим графіком відключень немає."
         else list.joinToString("\n") { "•  $it" }
         val activeTodayCount = IntervalFilter.activeToday(data.todayIntervals).size
