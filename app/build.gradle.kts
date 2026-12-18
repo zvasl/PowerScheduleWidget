@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.21: keep the verified 0.8.20 ListView and apply refresh scroll after the full widget update.
+    // 0.8.22: submit widget hierarchy before notifying the stable ListView adapter.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 56
-        versionName = "0.8.21"
+        versionCode = 57
+        versionName = "0.8.22"
     }
 
     signingConfigs {
