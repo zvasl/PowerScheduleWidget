@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.14: keep the interval adapter stable and load fresh cached data on notification.
+    // 0.8.15: keep the interval adapter stable and load fresh cached data on notification.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 49
-        versionName = "0.8.14"
+        versionCode = 50
+        versionName = "0.8.15"
     }
 
     signingConfigs {
