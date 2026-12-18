@@ -38,13 +38,19 @@ object WidgetUpdater {
             else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
+        val adapterIntervals = when {
+            data == null -> emptyList()
+            tomorrow && !data.tomorrowPublished -> emptyList()
+            tomorrow -> data.tomorrowIntervals
+            else -> IntervalFilter.activeToday(data.todayIntervals)
+        }
         val adapterIntent = Intent(context, ScheduleIntervalService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             putExtra("tomorrow", tomorrow)
             putExtra("design2", design2)
             putExtra("compact", compact)
             putExtra("interval_scale", scalePrefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f)
-            putExtra("show_intervals", data != null && (!tomorrow || data.tomorrowPublished))
+            putStringArrayListExtra("intervals", ArrayList(adapterIntervals))
             data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
@@ -130,7 +136,7 @@ object WidgetUpdater {
             }
 
             val sourceIntervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
-            val intervals = if (tomorrow) sourceIntervals else IntervalFilter.activeToday(sourceIntervals)
+            val intervals = adapterIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
             views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
             views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
