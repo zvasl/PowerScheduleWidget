@@ -311,7 +311,7 @@ class MainActivity : Activity() {
     private fun migrateScaleProfiles() {
         val prefs = SecureStore.prefs(this)
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
-            "scale_intervals", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+            "scale_intervals", "scale_no_outages", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
         listOf("design1", "design2").forEach { design ->
             keys.forEach { key ->
@@ -382,6 +382,7 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_date", "Дата"),
             ScaleControl("${scalePrefix}_scale_status", "Статус «Є світло / Немає світла»"),
             ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
+            ScaleControl("${scalePrefix}_scale_no_outages", "Напис «БЕЗ ВИМКНЕНЬ»"),
             ScaleControl("${scalePrefix}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
             ScaleControl("${scalePrefix}_scale_updated", "Час останнього оновлення"),
             ScaleControl("${scalePrefix}_scale_refresh_button", "Кнопка «Оновити»"),
