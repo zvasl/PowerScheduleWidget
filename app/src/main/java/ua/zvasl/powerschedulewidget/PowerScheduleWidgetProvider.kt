@@ -109,6 +109,8 @@ class ScheduleRefreshWorker(
     override suspend fun doWork(): Result = try {
         val previous = ScheduleRepository.cached(applicationContext)
         val data = ScheduleRepository.fetch(applicationContext)
+        // A newer settings selection may have superseded this request while it was in flight.
+        if (!ScheduleRepository.isCurrentData(applicationContext, data)) return Result.success()
         if (inputData.getBoolean("automatic_update", false) &&
             SecureStore.prefs(applicationContext).getBoolean("notifications_enabled", true) &&
             previous != null && scheduleChanged(previous, data)
@@ -117,6 +119,9 @@ class ScheduleRefreshWorker(
         }
         WidgetUpdater.render(applicationContext, data)
         scheduleNextBoundary(applicationContext, data)
+        Result.success()
+    } catch (_: StaleScheduleRequestException) {
+        // Ignore an older request; a fresh request for the selected queue is already needed.
         Result.success()
     } catch (e: Exception) {
         val cached = ScheduleRepository.cached(applicationContext)
