@@ -93,12 +93,13 @@ object WidgetUpdater {
         views.setFloat(R.id.widget_status_icon, "setScaleY", scale("scale_status_icon"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
         val showUnpublishedMessage = tomorrow && data != null && !data.tomorrowPublished
-        val showNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && !data.isOffNow && data.todayIntervals.isEmpty()
-        val showSpecialMessage = showUnpublishedMessage || showNoOutagesMessage
+        val showNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && !data.todayPublished && !data.isOffNow && data.todayIntervals.isEmpty()
+        val showPlanNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && data.todayPublished && !data.isOffNow && data.todayIntervals.isEmpty()
+        val showSpecialMessage = showUnpublishedMessage || showNoOutagesMessage || showPlanNoOutagesMessage
         val specialMessageBase = if (design2) { if (compact) 21f else 27f } else { if (compact) 16f else 21f }
         val specialMessageScale = when {
             showUnpublishedMessage -> scale("scale_unpublished")
-            showNoOutagesMessage -> scale("scale_no_outages")
+            showNoOutagesMessage || showPlanNoOutagesMessage -> scale("scale_no_outages")
             else -> 1f
         }
         views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
@@ -110,7 +111,12 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_special_message, if (showSpecialMessage) View.VISIBLE else View.GONE)
         if (showSpecialMessage) {
-            views.setTextViewText(R.id.widget_special_message, if (showNoOutagesMessage) "Сьогодні без вимкнень" else "На завтра графік ще не опубліковано")
+            val specialText = when {
+                showNoOutagesMessage -> "Сьогодні без вимкнень"
+                showPlanNoOutagesMessage -> "Планових відключень немає"
+                else -> "На завтра графік ще не опубліковано"
+            }
+            views.setTextViewText(R.id.widget_special_message, specialText)
             views.setTextColor(R.id.widget_special_message, 0xFFFFFFFF.toInt())
         }
         views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
