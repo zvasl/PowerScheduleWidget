@@ -183,8 +183,12 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "Тест сповіщення"
             setOnClickListener {
-                ScheduleChangeNotification.show(this@MainActivity, 5102)
-                Toast.makeText(this@MainActivity, "Тестове сповіщення надіслано", Toast.LENGTH_SHORT).show()
+                val sent = ScheduleChangeNotification.show(this@MainActivity, 5102)
+                Toast.makeText(
+                    this@MainActivity,
+                    if (sent) "Тестове сповіщення надіслано" else "Немає дозволу на сповіщення. Перевірте налаштування Android.",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }, LinearLayout.LayoutParams(-1, dp(48)))
         notificationSettingsButton = Button(this).apply {
