@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.17: force bounded ListView to reposition in both directions.
+    // 0.8.19: restore stable ListView adapter identity and preserve swipe.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 52
-        versionName = "0.8.17"
+        versionCode = 54
+        versionName = "0.8.19"
     }
 
     signingConfigs {
