@@ -67,7 +67,6 @@ object WidgetUpdater {
             IntervalFilter.firstActiveIndex(adapterIntervals)
         } else null
         pendingScrolls.remove(id)?.let(scrollHandler::removeCallbacks)
-        views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${scalePrefix}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
         val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
@@ -101,11 +100,14 @@ object WidgetUpdater {
         }
         views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
         views.setTextViewTextSize(R.id.widget_special_message, android.util.TypedValue.COMPLEX_UNIT_SP, specialMessageBase * specialMessageScale)
-        views.setViewVisibility(R.id.widget_main_content, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_main_content, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_more_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_special_message, if (showSpecialMessage) View.VISIBLE else View.GONE)
         if (showSpecialMessage) {
             views.setTextViewText(R.id.widget_special_message, if (showNoOutagesMessage) "Сьогодні без вимкнень" else "На завтра графік ще не опубліковано")
-            views.setTextColor(R.id.widget_special_message, if (showNoOutagesMessage) 0xFF53D58A.toInt() else 0xFFFFD166.toInt())
+            views.setTextColor(R.id.widget_special_message, 0xFFFFFFFF.toInt())
         }
         views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
@@ -142,6 +144,7 @@ object WidgetUpdater {
             views.setInt(R.id.widget_status_icon, "setBackgroundResource", statusCircleYellowDrawable)
             views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
             views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
+            views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
             views.setTextViewText(R.id.widget_intervals, "Оновіть дані в застосунку.")
             views.setTextViewText(R.id.widget_updated, "Оновлення не виконано")
         } else {
@@ -170,7 +173,7 @@ object WidgetUpdater {
             val sourceIntervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
             val intervals = adapterIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
-            views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
             if (!showIntervals) {
                 views.setTextViewText(R.id.widget_intervals, "На завтра графік ще не опубліковано")
@@ -183,6 +186,7 @@ object WidgetUpdater {
                     "Відключень немає"
                 }
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
+                views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
                 views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
