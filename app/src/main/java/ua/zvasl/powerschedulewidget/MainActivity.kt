@@ -266,7 +266,7 @@ class MainActivity : Activity() {
         val prefs = SecureStore.prefs(this)
         if (prefs.getBoolean("design_scale_profiles_migrated", false)) return
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
-            "scale_intervals", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+            "scale_intervals", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
         keys.forEach { key ->
             val target = "design1_$key"
@@ -317,6 +317,7 @@ class MainActivity : Activity() {
             ScaleControl("${design}_scale_date", "Дата"),
             ScaleControl("${design}_scale_status", "Статус «Є світло / Немає світла»"),
             ScaleControl("${design}_scale_intervals", "Години відключень"),
+            ScaleControl("${design}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
             ScaleControl("${design}_scale_updated", "Час останнього оновлення"),
             ScaleControl("${design}_scale_refresh_button", "Кнопка «Оновити»"),
             ScaleControl("${design}_scale_refresh_icon", "Іконка оновлення"),
