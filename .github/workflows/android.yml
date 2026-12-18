@@ -1,4 +1,4 @@
-name: Android APK
+name: Android APK - Scrollable Intervals
 
 on:
   workflow_dispatch:
