@@ -403,7 +403,7 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
             ScaleControl("${scalePrefix}_scale_date", "Дата"),
             ScaleControl("${scalePrefix}_scale_status", "Статус «Є світло / Немає світла»"),
-            ScaleControl("${scalePrefix}_scale_status_icon", "Іконка статусу (галочка / хрестик)"),
+            ScaleControl("${scalePrefix}_scale_status_icon", "Масштаб іконки світла"),
             ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
             ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення «Сьогодні без вимкнень»"),
             ScaleControl("${scalePrefix}_scale_unpublished", "Повідомлення «Графік на завтра не опубліковано»"),
