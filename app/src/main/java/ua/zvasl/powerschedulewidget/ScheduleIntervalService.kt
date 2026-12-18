@@ -23,7 +23,7 @@ object IntervalFilter {
 }
 
 class ScheduleIntervalService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsService.RemoteViewsFactory {
         return ScheduleIntervalFactory(applicationContext, intent)
     }
 }
