@@ -303,7 +303,6 @@
             android:textSize="8sp" />
     </LinearLayout>
 </LinearLayout>
-</LinearLayout>
     <TextView
         android:id="@+id/widget_special_message"
         android:layout_width="match_parent"
