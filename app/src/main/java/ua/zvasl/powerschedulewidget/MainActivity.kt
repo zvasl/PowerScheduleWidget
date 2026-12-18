@@ -268,7 +268,7 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra(ScheduleChangeNotification.EXTRA_SHOW_DIALOG, false) != true) return
         intent.removeExtra(ScheduleChangeNotification.EXTRA_SHOW_DIALOG)
         android.app.AlertDialog.Builder(this)
-            .setMessage("Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити оновлений графік.")
+            .setMessage("Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити зміни в оновленому графіку.")
             .setPositiveButton("ОК") { _, _ -> finish() }
             .setCancelable(false)
             .show()
