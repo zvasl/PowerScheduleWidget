@@ -69,6 +69,7 @@ object WidgetUpdater {
         val subtitleBase = if (design2) { if (compact) 12f else 15f } else 9f
         val intervalsBase = if (design2) { if (compact) 12f else 15f } else 9f
         val updatedBase = if (design2) { if (compact) 10f else 12f } else 8f
+        val totalCountBase = if (design2) { if (compact) 10f else 11f } else 8f
         val pillBase = if (design2) { if (compact) 15f else 18f } else 13f
         val activeTabDrawable = if (design2) R.drawable.widget_tab_active_design2 else R.drawable.widget_tab_active
         val tabsBackgroundDrawable = if (design2) R.drawable.widget_tabs_bg_design2 else R.drawable.widget_tabs_bg
@@ -83,7 +84,7 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
-        views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals") * 0.85f)
+        views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
@@ -159,7 +160,7 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                views.setTextViewText(R.id.widget_more_intervals, "Всього ${intervals.size} відключень")
+                views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
                 views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
