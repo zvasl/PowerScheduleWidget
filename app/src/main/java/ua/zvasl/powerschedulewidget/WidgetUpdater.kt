@@ -42,7 +42,7 @@ object WidgetUpdater {
             data == null -> emptyList()
             tomorrow && !data.tomorrowPublished -> emptyList()
             tomorrow -> data.tomorrowIntervals
-            else -> IntervalFilter.activeToday(data.todayIntervals)
+            else -> data.todayIntervals
         }
         val adapterIntent = Intent(context, ScheduleIntervalService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -153,10 +153,8 @@ object WidgetUpdater {
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                if (intervals.size > 2) {
-                    views.setTextViewText(R.id.widget_more_intervals, "Ще ${intervals.size - 2}")
-                    views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
-                }
+                views.setTextViewText(R.id.widget_more_intervals, "Всього ${intervals.size} відключень")
+                views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
         }
