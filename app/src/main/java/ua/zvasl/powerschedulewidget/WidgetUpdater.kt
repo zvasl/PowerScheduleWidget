@@ -90,12 +90,23 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, dateBase * scale("scale_date"))
         views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
+        val showUnpublishedMessage = tomorrow && data != null && !data.tomorrowPublished
+        val showNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && !data.isOffNow && data.todayIntervals.isEmpty()
+        val showSpecialMessage = showUnpublishedMessage || showNoOutagesMessage
+        val specialMessageBase = if (design2) { if (compact) 21f else 27f } else { if (compact) 16f else 21f }
         val specialMessageScale = when {
-            tomorrow && data?.tomorrowPublished == false -> scale("scale_unpublished")
-            !tomorrow && data != null && !data.isOffNow && data.todayIntervals.isEmpty() -> scale("scale_no_outages")
-            else -> scale("scale_intervals")
+            showUnpublishedMessage -> scale("scale_unpublished")
+            showNoOutagesMessage -> scale("scale_no_outages")
+            else -> 1f
         }
-        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * specialMessageScale)
+        views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * scale("scale_intervals"))
+        views.setTextViewTextSize(R.id.widget_special_message, android.util.TypedValue.COMPLEX_UNIT_SP, specialMessageBase * specialMessageScale)
+        views.setViewVisibility(R.id.widget_main_content, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_special_message, if (showSpecialMessage) View.VISIBLE else View.GONE)
+        if (showSpecialMessage) {
+            views.setTextViewText(R.id.widget_special_message, if (showNoOutagesMessage) "Сьогодні без вимкнень" else "На завтра графік ще не опубліковано")
+            views.setTextColor(R.id.widget_special_message, if (showNoOutagesMessage) 0xFF53D58A.toInt() else 0xFFFFD166.toInt())
+        }
         views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
@@ -162,14 +173,14 @@ object WidgetUpdater {
             views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
             views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
             if (!showIntervals) {
-                views.setTextViewText(R.id.widget_intervals, "Графік на завтра ще не опублікований.")
+                views.setTextViewText(R.id.widget_intervals, "На завтра графік ще не опубліковано")
             } else if (intervals.isEmpty()) {
                 val emptyMessage = if (tomorrow) {
                     "Відключень за графіком немає"
                 } else if (sourceIntervals.isNotEmpty()) {
                     "Заплановані відключення завершилися"
                 } else {
-                    "СЛАВА БЕЗ ВИМКНЕНЬ"
+                    "Відключень немає"
                 }
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
             } else {
