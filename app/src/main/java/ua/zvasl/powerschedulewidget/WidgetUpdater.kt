@@ -102,6 +102,7 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_special_message, android.util.TypedValue.COMPLEX_UNIT_SP, specialMessageBase * specialMessageScale)
         views.setViewVisibility(R.id.widget_main_content, View.VISIBLE)
         views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_interval_list_container, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_more_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_special_message, if (showSpecialMessage) View.VISIBLE else View.GONE)
