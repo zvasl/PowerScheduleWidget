@@ -54,6 +54,10 @@ object WidgetUpdater {
             this.data = Uri.parse("powerschedule://intervals/$id/${if (tomorrow) 1 else 0}/${System.currentTimeMillis()}")
         }
         views.setRemoteAdapter(R.id.widget_interval_list, adapterIntent)
+        if (!tomorrow && adapterIntervals.isNotEmpty()) {
+            val firstUpcoming = IntervalFilter.firstActiveIndex(adapterIntervals)
+            views.setScrollPosition(R.id.widget_interval_list, firstUpcoming)
+        }
         views.setEmptyView(R.id.widget_interval_list, R.id.widget_intervals)
         fun scale(key: String): Float = scalePrefs.getInt("${design}_${key}", 100).coerceIn(25, 150) / 100f
         val titleBase = if (design2) { if (compact) 20f else 23f } else 16f
