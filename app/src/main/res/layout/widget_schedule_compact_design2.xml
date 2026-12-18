@@ -184,7 +184,7 @@
             <ListView
                 android:id="@+id/widget_interval_list"
                 android:layout_width="match_parent"
-                android:layout_height="86dp"
+                android:layout_height="88dp"
                 android:divider="@android:color/transparent"
                 android:dividerHeight="0dp"
                 android:scrollbars="none"
