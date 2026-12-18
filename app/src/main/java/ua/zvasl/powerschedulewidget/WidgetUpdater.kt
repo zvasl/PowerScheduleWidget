@@ -88,9 +88,9 @@ object WidgetUpdater {
         views.setTextViewTextSize(R.id.widget_tomorrow, android.util.TypedValue.COMPLEX_UNIT_SP, tabsBase * scale("scale_tabs"))
         views.setTextViewTextSize(R.id.widget_day_title, android.util.TypedValue.COMPLEX_UNIT_SP, dateBase * scale("scale_date"))
         views.setTextViewTextSize(R.id.widget_status, android.util.TypedValue.COMPLEX_UNIT_SP, statusBase * scale("scale_status"))
-        // Scale the status badge (check/cross icon) together with its text.
-        views.setFloat(R.id.widget_status_icon, "setScaleX", scale("scale_status"))
-        views.setFloat(R.id.widget_status_icon, "setScaleY", scale("scale_status"))
+        // The status icon has its own independent scale control.
+        views.setFloat(R.id.widget_status_icon, "setScaleX", scale("scale_status_icon"))
+        views.setFloat(R.id.widget_status_icon, "setScaleY", scale("scale_status_icon"))
         views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status"))
         val showUnpublishedMessage = tomorrow && data != null && !data.tomorrowPublished
         val showNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && !data.isOffNow && data.todayIntervals.isEmpty()
