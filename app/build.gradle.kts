@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.17: force bounded ListView to reposition in both directions.
+    // 0.8.18: recreate interval adapter when the target pair changes.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 52
-        versionName = "0.8.17"
+        versionCode = 53
+        versionName = "0.8.18"
     }
 
     signingConfigs {
