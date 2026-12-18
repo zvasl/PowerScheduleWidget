@@ -70,7 +70,24 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                     ScheduleRefreshWorker.runNow(context)
                 }
             }
-            WidgetUpdater.ACTION_REFRESH -> ScheduleRefreshWorker.runNow(context)
+            WidgetUpdater.ACTION_REFRESH -> {
+                val id = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID
+                )
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    // Reset the list immediately from cache; the worker will replace it with fresh API data.
+                    val cached = ScheduleRepository.cached(context)
+                    WidgetUpdater.renderOne(
+                        context,
+                        AppWidgetManager.getInstance(context),
+                        id,
+                        cached,
+                        if (cached == null) "Завантажуємо перші дані…" else null
+                    )
+                }
+                ScheduleRefreshWorker.runNow(context)
+            }
         }
     }
 
