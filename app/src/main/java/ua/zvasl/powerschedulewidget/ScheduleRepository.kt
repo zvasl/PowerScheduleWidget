@@ -119,9 +119,8 @@ object ScheduleRepository {
             val formatter = DateTimeFormatter.ofPattern("HH:mm")
             val currentSlot = now.toLocalTime().withMinute(if (now.minute < 30) 0 else 30).withSecond(0).withNano(0)
             val currentCode = times.optString(currentSlot.format(formatter), "0")
-            val display = SecureStore.prefs(context).getString("poweron_display_name", "Теофіпілка") ?: "Теофіпілка"
             val data = ScheduleData(
-                display, GROUP, currentCode == "1", powerOnIntervals(times),
+                "Козівська громада", GROUP, currentCode == "1", powerOnIntervals(times),
                 tomorrowTimes?.let { powerOnIntervals(it) }.orEmpty(), tomorrowTimes != null,
                 LocalTime.now(zone).format(formatter), "PowerOn · Тернопільобленерго",
                 times.length(), emptyList(), "poweron"
