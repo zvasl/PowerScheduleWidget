@@ -214,6 +214,13 @@ class MainActivity : Activity() {
         })
         lapkaPanel.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
 
+        // Keep the app version at the very bottom, followed by space for Android system navigation.
+        val appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "невідома"
+        content.addView(label("Версія програми: $appVersion", 12f, 0xFF9EA3AD.toInt()).apply {
+            setPadding(0, dp(24), 0, dp(8))
+        })
+        content.addView(View(this), LinearLayout.LayoutParams(-1, dp(88)))
+
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         showScheduleChangedDialogIfRequested(intent)
