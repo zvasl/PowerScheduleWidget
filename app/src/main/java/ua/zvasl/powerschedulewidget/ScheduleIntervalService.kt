@@ -82,7 +82,8 @@ private class ScheduleIntervalFactory(
         val options = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
         val minWidthDp = options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
         compact = minWidthDp in 1 until 260
-        scale = prefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f
+        val sourceId = data?.sourceId ?: ScheduleRepository.source(context)
+        scale = prefs.getInt("${sourceId}_${design}_scale_intervals", 100).coerceIn(25, 150) / 100f
     }
 
     override fun onDestroy() {
