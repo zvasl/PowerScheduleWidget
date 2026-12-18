@@ -113,7 +113,7 @@ class ScheduleRefreshWorker(
 
     private fun scheduleNextBoundary(context: Context, data: ScheduleData) {
         val now = LocalTime.now()
-        val pattern = Regex("""(\\d{2}:\\d{2})\\s*[–—-]\\s*(\\d{2}:\\d{2})""")
+        val pattern = Regex("""(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})""")
         val nextDelay = data.todayIntervals.flatMap { interval ->
             val match = pattern.find(interval) ?: return@flatMap emptyList()
             listOf(match.groupValues[1], match.groupValues[2]).mapNotNull { value ->
