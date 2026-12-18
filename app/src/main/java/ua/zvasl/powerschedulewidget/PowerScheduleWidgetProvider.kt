@@ -212,7 +212,9 @@ class ScheduleRefreshWorker(
 
     companion object {
         fun enqueue(context: Context) {
-            val minutes = SecureStore.prefs(context).getInt("refresh_minutes", 30).coerceIn(15, 120)
+            val prefs = SecureStore.prefs(context)
+            val source = ScheduleRepository.source(context)
+            val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30)).coerceIn(15, 120)
             val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
                 .setInputData(workDataOf("automatic_update" to true))
                 .build()
