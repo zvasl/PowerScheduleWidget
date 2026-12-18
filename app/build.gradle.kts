@@ -7,13 +7,13 @@ android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
 
-    // 0.8.16: restore the bounded two-row ListView; remove the overlapping StackView experiment.
+    // 0.8.17: force bounded ListView to reposition in both directions.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51
-        versionName = "0.8.16"
+        versionCode = 52
+        versionName = "0.8.17"
     }
 
     signingConfigs {
