@@ -198,15 +198,15 @@ class MainActivity : Activity() {
         addDesignSettings(content)
 
         content.addView(Button(this).apply { text = "Зберегти"; setOnClickListener { saveSettings() } })
-        content.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
-        content.addView(label("ВІДКРИТИ КАБІНЕТ LAPKA · ВХІД ЧЕРЕЗ TELEGRAM ↗", 14f, 0xFFFFD166.toInt()).apply {
+        lapkaPanel.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
+        lapkaPanel.addView(label("ВІДКРИТИ КАБІНЕТ LAPKA · ВХІД ЧЕРЕЗ TELEGRAM ↗", 14f, 0xFFFFD166.toInt()).apply {
             setPadding(0, dp(10), 0, dp(10))
             paint.isUnderlineText = true
             setOnClickListener {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://api.lapka.help/")))
             }
         })
-        content.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
+        lapkaPanel.addView(label("Після створення вставте ключ у поле вище. Не надсилайте його нікому.", 12f, 0xFF9EA3AD.toInt()))
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -350,15 +350,15 @@ class MainActivity : Activity() {
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
             ScaleControl("${scalePrefix}_scale_title", "Назва «Графік відключень»"),
-            ScaleControl("${design}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
-            ScaleControl("${design}_scale_date", "Дата"),
-            ScaleControl("${design}_scale_status", "Статус «Є світло / Немає світла»"),
-            ScaleControl("${design}_scale_intervals", "Години відключень"),
-            ScaleControl("${design}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
-            ScaleControl("${design}_scale_updated", "Час останнього оновлення"),
-            ScaleControl("${design}_scale_refresh_button", "Кнопка «Оновити»"),
-            ScaleControl("${design}_scale_refresh_icon", "Іконка оновлення"),
-            ScaleControl("${design}_scale_settings_icon", "Іконка налаштувань")
+            ScaleControl("${scalePrefix}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
+            ScaleControl("${scalePrefix}_scale_date", "Дата"),
+            ScaleControl("${scalePrefix}_scale_status", "Статус «Є світло / Немає світла»"),
+            ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
+            ScaleControl("${scalePrefix}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
+            ScaleControl("${scalePrefix}_scale_updated", "Час останнього оновлення"),
+            ScaleControl("${scalePrefix}_scale_refresh_button", "Кнопка «Оновити»"),
+            ScaleControl("${scalePrefix}_scale_refresh_icon", "Іконка оновлення"),
+            ScaleControl("${scalePrefix}_scale_settings_icon", "Іконка налаштувань")
         )
         val prefs = SecureStore.prefs(this)
         val bars = mutableListOf<Pair<SeekBar, TextView>>()
@@ -374,7 +374,7 @@ class MainActivity : Activity() {
         }
         val globalSeek = SeekBar(this).apply {
             max = 125
-            progress = prefs.getInt("${design}_scale_all", 100).coerceIn(25, 150) - 25
+            progress = prefs.getInt("${scalePrefix}_scale_all", 100).coerceIn(25, 150) - 25
             contentDescription = "Загальний масштаб"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
