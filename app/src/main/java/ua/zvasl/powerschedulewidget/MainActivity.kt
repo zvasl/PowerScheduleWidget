@@ -470,7 +470,9 @@ class MainActivity : Activity() {
         intervalsView.text = if (showingTomorrow && !published) "Lapka ще не отримала опублікований графік на завтра."
         else if (list.isEmpty()) "За опублікованим графіком відключень немає."
         else list.joinToString("\n") { "•  $it" }
-        updatedView.text = "Джерело: ${data.source}\nОновлено: ${data.updatedAt.ifBlank { "час не вказано" }}"
+        val activeTodayCount = IntervalFilter.activeToday(data.todayIntervals).size
+        val skippedText = if (data.todaySkippedIndexes.isEmpty()) "немає" else data.todaySkippedIndexes.joinToString(", ")
+        updatedView.text = "Джерело: ${data.source}\nОновлено: ${data.updatedAt.ifBlank { "час не вказано" }}\nДіагностика: API ${data.todayRawCount}, оброблено ${data.todayIntervals.size}, активних ${activeTodayCount}, пропущені позиції: ${skippedText}"
     }
 
     override fun onDestroy() {
