@@ -53,16 +53,36 @@ private class ScheduleIntervalFactory(
     private val context: android.content.Context,
     private val intent: Intent
 ) : RemoteViewsService.RemoteViewsFactory {
+    private val appWidgetId = intent.getIntExtra(
+        android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,
+        android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
+    )
     private var intervals: List<String> = emptyList()
-    private val tomorrow = intent.getBooleanExtra("tomorrow", false)
-    private val design2 = intent.getBooleanExtra("design2", false)
-    private val compact = intent.getBooleanExtra("compact", false)
-    private val scale = intent.getFloatExtra("interval_scale", 1f)
+    private var design2 = false
+    private var compact = false
+    private var scale = 1f
 
     override fun onCreate() = Unit
 
     override fun onDataSetChanged() {
-        intervals = intent.getStringArrayListExtra("intervals").orEmpty()
+        // The adapter intent is intentionally stable, so read the latest state from
+        // local preferences/cache whenever Android asks the factory to refresh.
+        val prefs = SecureStore.prefs(context)
+        val tomorrow = prefs.getBoolean("widget_${appWidgetId}_tomorrow", false)
+        val data = ScheduleRepository.cached(context)
+        intervals = when {
+            data == null -> emptyList()
+            tomorrow && !data.tomorrowPublished -> emptyList()
+            tomorrow -> data.tomorrowIntervals
+            else -> data.todayIntervals
+        }
+
+        val design = prefs.getString("widget_design", "design1") ?: "design1"
+        design2 = design == "design2"
+        val options = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
+        val minWidthDp = options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        compact = minWidthDp in 1 until 260
+        scale = prefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 150) / 100f
     }
 
     override fun onDestroy() {
