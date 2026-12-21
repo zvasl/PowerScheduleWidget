@@ -16,12 +16,13 @@ android {
     // 0.9.13: rebuild from the 0.9.11 baseline with the single save/update button moved above the version.
     // 0.9.15: based on 0.9.13; distinguish an unpublished today schedule from a published schedule with no planned outages.
     // 0.9.16: open notification text in a standalone floating dialog, without launching MainActivity.
+    // 0.9.17: add a selectable 5-minute refresh cadence using chained one-time work.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 78
-        versionName = "0.9.16"
+        versionCode = 79
+        versionName = "0.9.17"
     }
 
     signingConfigs {
