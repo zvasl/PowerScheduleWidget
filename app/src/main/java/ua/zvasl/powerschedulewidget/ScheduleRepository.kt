@@ -34,10 +34,19 @@ object ScheduleRepository {
     private const val POWERON_BASE = "https://api-poweron.toe.com.ua/api/a_gpv_g"
     private data class PowerOnProfile(val cityId: String, val streetId: String, val house: String)
     private fun powerOnProfile(queue: String): PowerOnProfile = when (queue) {
+        "1.1" -> PowerOnProfile("22163", "41577", "1")
+        "1.2" -> PowerOnProfile("21752", "38399", "15")
+        "2.1" -> PowerOnProfile("21142", "33748", "6")
+        "2.2" -> PowerOnProfile("383", "3766", "10")
         "3.1" -> PowerOnProfile("21529", "36558", "31")
         "3.2" -> PowerOnProfile("1032", "42036", "45")
+        "4.1" -> PowerOnProfile("1032", "47891", "23")
+        "4.2" -> PowerOnProfile("20991", "32883", "4")
         "5.1" -> PowerOnProfile("22014", "40171", "2")
-        else -> throw IllegalStateException("Для черги $queue ще не налаштовано адресу PowerOn. Потрібні параметри міста, вулиці та будинку.")
+        "5.2" -> PowerOnProfile("21973", "39702", "20")
+        "6.1" -> PowerOnProfile("22097", "41450", "5")
+        "6.2" -> PowerOnProfile("514", "31361", "11")
+        else -> throw IllegalStateException("Для черги $queue не налаштовано адресу PowerOn.")
     }
     private val zone = ZoneId.of("Europe/Kyiv")
 
