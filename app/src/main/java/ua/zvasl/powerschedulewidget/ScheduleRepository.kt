@@ -35,6 +35,7 @@ object ScheduleRepository {
     private data class PowerOnProfile(val cityId: String, val streetId: String, val house: String)
     private fun powerOnProfile(queue: String): PowerOnProfile = when (queue) {
         "3.1" -> PowerOnProfile("21529", "36558", "31")
+        "3.2" -> PowerOnProfile("1032", "42036", "45")
         "5.1" -> PowerOnProfile("22014", "40171", "2")
         else -> throw IllegalStateException("Для черги $queue ще не налаштовано адресу PowerOn. Потрібні параметри міста, вулиці та будинку.")
     }
