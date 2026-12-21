@@ -71,6 +71,7 @@ class MainActivity : Activity() {
     )
 
     private val queues = (1..6).flatMap { group -> (1..3).map { sub -> "$group.$sub" } }
+    private val powerOnQueues = (1..6).flatMap { group -> (1..2).map { sub -> "$group.$sub" } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,7 +120,7 @@ class MainActivity : Activity() {
         content.addView(powerOnPanel)
         powerOnPanel.addView(label("Черга PowerOn", 13f, 0xFFB8BBC2.toInt()))
         powerOnQueueSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(queues)
+            adapter = spinnerAdapter(powerOnQueues)
             background = fieldBackground()
             minimumHeight = dp(54)
         }
@@ -243,7 +244,7 @@ class MainActivity : Activity() {
         val savedQueue = prefs.getString("queue_id", "3.1") ?: "3.1"
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
-        powerOnQueueSpinner.setSelection(queues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
+        powerOnQueueSpinner.setSelection(powerOnQueues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
         intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
         sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
         fun updateSourcePanels() {
@@ -524,7 +525,7 @@ class MainActivity : Activity() {
         val selectedSource = if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
-        val selectedPowerOnQueue = queues[powerOnQueueSpinner.selectedItemPosition]
+        val selectedPowerOnQueue = powerOnQueues[powerOnQueueSpinner.selectedItemPosition]
         val newKey = keyInput.text.toString().trim()
         if (newKey.isNotBlank()) SecureStore.saveApiKey(this, newKey)
         val hasSavedKey = SecureStore.apiKey(this).orEmpty().isNotBlank()
