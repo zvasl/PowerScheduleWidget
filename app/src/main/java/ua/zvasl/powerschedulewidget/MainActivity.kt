@@ -1,6 +1,7 @@
 package ua.zvasl.powerschedulewidget
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.NotificationManager
 import android.Manifest
 import android.content.pm.PackageManager
@@ -481,18 +482,25 @@ class MainActivity : Activity() {
         content.addView(Button(this).apply {
             text = "Скинути налаштування"
             setOnClickListener {
-                val editor = prefs.edit().putInt("${scalePrefix}_scale_all", 100)
-                controls.forEach { editor.putInt(it.key, 100) }
-                editor.apply()
-                globalSeek.progress = 75
-                globalValue.text = "100%"
-                bars.forEach { (seek, value) ->
-                    seek.progress = 75
-                    value.text = "100%"
-                }
-                updateGlobalValueColor()
-                WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
-                Toast.makeText(this@MainActivity, "Масштаб скинуто до 100%", Toast.LENGTH_SHORT).show()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Скинути налаштування?")
+                    .setMessage("Ви точно хочете скинути ці налаштування?")
+                    .setPositiveButton("Так") { _, _ ->
+                        val editor = prefs.edit().putInt("${scalePrefix}_scale_all", 100)
+                        controls.forEach { editor.putInt(it.key, 100) }
+                        editor.apply()
+                        globalSeek.progress = 75
+                        globalValue.text = "100%"
+                        bars.forEach { (seek, value) ->
+                            seek.progress = 75
+                            value.text = "100%"
+                        }
+                        updateGlobalValueColor()
+                        WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                        Toast.makeText(this@MainActivity, "Масштаб скинуто до 100%", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Ні", null)
+                    .show()
             }
         })
     }
