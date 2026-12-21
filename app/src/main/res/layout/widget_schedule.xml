@@ -309,7 +309,6 @@
     </LinearLayout>
 </LinearLayout>
 
-</FrameLayout>
         <TextView
             android:id="@+id/widget_queue"
             android:layout_width="wrap_content"
