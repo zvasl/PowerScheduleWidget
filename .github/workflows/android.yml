@@ -1,4 +1,4 @@
-name: Android APK - PowerScheduleWidget 0.9.27
+name: Android APK - PowerScheduleWidget 0.9.28
 # Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
 
 on:
