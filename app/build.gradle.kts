@@ -19,12 +19,13 @@ android {
     // 0.9.17: add a selectable 5-minute refresh cadence using chained one-time work.
     // 0.9.18: move the swipe hint into the empty row below the date; no other UI or behavior changes.
     // 0.9.19: temporarily always show the swipe hint to verify its placement.
+    // 0.9.22: align the swipe hint start with the outage-hours column.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 83
-        versionName = "0.9.21"
+        versionCode = 84
+        versionName = "0.9.22"
     }
 
     signingConfigs {
