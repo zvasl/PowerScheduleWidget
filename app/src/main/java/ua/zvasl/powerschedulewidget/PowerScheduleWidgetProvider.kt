@@ -249,7 +249,7 @@ class ScheduleRefreshWorker(
             if (minutes == 5) {
                 // WorkManager periodic jobs have a 15-minute minimum. Use a delayed one-time
                 // work chain for the requested 5-minute cadence; Android may still defer it.
-                workManager.cancelUniquePeriodicWork("power_schedule_refresh")
+                workManager.cancelUniqueWork("power_schedule_refresh")
                 val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                     .setInitialDelay(5, TimeUnit.MINUTES)
                     .setInputData(workDataOf("automatic_update" to true))
