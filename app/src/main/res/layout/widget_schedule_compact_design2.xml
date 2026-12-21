@@ -102,37 +102,26 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
+        <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <TextView
-            android:layout_width="4dp"
-            android:layout_height="20dp"
-            android:background="#FF53D58A"
-            android:text="" />
-        <TextView
-            android:id="@+id/widget_day_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
-            android:text="Сьогодні"
-            android:textColor="#FFE7E8EC"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/widget_more_intervals"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end|center_vertical"
-            android:paddingEnd="4dp"
-            android:textColor="#FFFFD166"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:layout_weight="0.9"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+    <TextView
+                android:layout_width="4dp"
+                android:layout_height="20dp"
+                android:background="#FF53D58A"
+                android:text="" />
+    
+        </LinearLayout>
+
     </LinearLayout>
 
 
