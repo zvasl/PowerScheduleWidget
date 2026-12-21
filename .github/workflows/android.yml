@@ -49,3 +49,5 @@ jobs:
           if-no-files-found: error
 
 # 0.9.22 rebuild after XML correction
+
+# Trigger clean 0.9.22 layout rebuild
