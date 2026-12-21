@@ -135,7 +135,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1.1"
             android:gravity="start|center_vertical"
-            android:paddingStart="6dp"
+            android:paddingStart="12dp"
             android:textColor="#FFFFD166"
             android:textSize="8sp"
             android:textStyle="bold"
