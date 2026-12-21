@@ -154,7 +154,7 @@ class MainActivity : Activity() {
 
         content.addView(label("Частота оновлення", 13f, 0xFFB8BBC2.toInt()))
         intervalSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("15 хв", "30 хв", "60 хв", "120 хв"))
+            adapter = spinnerAdapter(listOf("5 хв", "15 хв", "30 хв", "60 хв", "120 хв"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
@@ -230,14 +230,14 @@ class MainActivity : Activity() {
         regionSpinner.setSelection(regions.indexOfFirst { it.slug == savedRegion }.takeIf { it >= 0 } ?: regions.indexOfFirst { it.slug == "ternopil" })
         val savedQueue = prefs.getString("queue_id", "3.1") ?: "3.1"
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
-        intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
+        intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
         sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = sourceSpinner.selectedItemPosition == 1
             lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
             val refreshKey = if (powerOn) "poweron_refresh_minutes" else "lapka_refresh_minutes"
             val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
-            intervalSpinner.setSelection(listOf(15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
+            intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
             sourceCaption.text = if (powerOn) "Обране джерело · PowerOn" else "Обране джерело · Lapka API"
             if (::scaleSettingsContainer.isInitialized) renderScaleSettings()
         }
@@ -510,7 +510,7 @@ class MainActivity : Activity() {
         } else {
             "Ключ не додано. Вставте особистий ключ Lapka."
         }
-        val mins = listOf(15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
+        val mins = listOf(5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
             .putString("schedule_source", selectedSource)
             .putInt("${selectedSource}_refresh_minutes", mins)
