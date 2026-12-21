@@ -20,12 +20,13 @@ android {
     // 0.9.18: move the swipe hint into the empty row below the date; no other UI or behavior changes.
     // 0.9.19: temporarily always show the swipe hint to verify its placement.
     // 0.9.22: align the swipe hint start with the outage-hours column.
+    // 0.9.23: add a little more space between the swipe hint and the vertical divider.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 84
-        versionName = "0.9.22"
+        versionCode = 85
+        versionName = "0.9.23"
     }
 
     signingConfigs {
