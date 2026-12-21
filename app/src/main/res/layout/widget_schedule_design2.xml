@@ -129,17 +129,30 @@
             android:textSize="17sp"
             android:textStyle="bold" />
          </LinearLayout>
-         <TextView
-            android:id="@+id/widget_more_intervals"
+         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1.1"
-            android:gravity="start|center_vertical"
-            android:paddingStart="12dp"
-            android:textColor="#FFE7E8EC"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp">
+            <TextView
+                android:layout_width="5dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="7dp"
+                android:background="#FFFF5C5C"
+                android:text="" />
+            <TextView
+                android:id="@+id/widget_more_intervals"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:textColor="#FFE7E8EC"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+         </LinearLayout>
     </LinearLayout>
 
 
