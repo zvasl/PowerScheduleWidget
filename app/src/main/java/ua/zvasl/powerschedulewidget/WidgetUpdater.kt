@@ -184,7 +184,9 @@ object WidgetUpdater {
             val intervals = adapterIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
             views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
-            views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
+            val totalIntervalsText = "Всього ${intervals.size} відключень"
+            val hintText = if (intervals.size >= 3) "Свайпни! $totalIntervalsText" else totalIntervalsText
+            views.setTextViewText(R.id.widget_more_intervals, hintText)
             views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
             if (!showIntervals) {
                 views.setTextViewText(R.id.widget_intervals, "На завтра графік ще не опубліковано")
