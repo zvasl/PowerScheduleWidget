@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -42,6 +44,9 @@ class MainActivity : Activity() {
     private lateinit var notificationSettingsButton: Button
     private var currentData: ScheduleData? = null
     private var showingTomorrow = false
+    private var settingsReady = false
+    private val settingsHandler = Handler(Looper.getMainLooper())
+    private var pendingSettingsSave: Runnable? = null
 
     private val regions = listOf(
         RegionOption("Вінницька область", "vinnytsia"),
@@ -183,6 +188,7 @@ class MainActivity : Activity() {
                 SecureStore.prefs(this@MainActivity).edit()
                     .putBoolean("notifications_enabled", enabled).apply()
                 updateNotificationPermissionUi()
+                scheduleAutomaticSettingsSave()
             }
         }
         content.addView(notificationSwitch)
@@ -259,7 +265,24 @@ class MainActivity : Activity() {
         }
         sourceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) = updateSourcePanels()
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                updateSourcePanels()
+                scheduleAutomaticSettingsSave()
+            }
+        }
+        regionSpinner.onItemSelectedListener = automaticSaveListener()
+        queueSpinner.onItemSelectedListener = automaticSaveListener()
+        powerOnQueueSpinner.onItemSelectedListener = automaticSaveListener()
+        intervalSpinner.onItemSelectedListener = automaticSaveListener()
+        keyInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus && keyInput.text.toString().isNotBlank()) scheduleAutomaticSettingsSave()
+        }
+        keyInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                scheduleAutomaticSettingsSave()
+                keyInput.clearFocus()
+                true
+            } else false
         }
         updateSourcePanels()
 
@@ -274,6 +297,7 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("notification_permission_requested", true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 5102)
         }
+        settingsReady = true
     }
 
     override fun onResume() {
@@ -520,7 +544,22 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun saveSettings() {
+    private fun automaticSaveListener() = object : android.widget.AdapterView.OnItemSelectedListener {
+        override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+            scheduleAutomaticSettingsSave()
+        }
+    }
+
+    private fun scheduleAutomaticSettingsSave() {
+        if (!settingsReady) return
+        pendingSettingsSave?.let { settingsHandler.removeCallbacks(it) }
+        val task = Runnable { saveSettings(clearKey = false, showToast = false) }
+        pendingSettingsSave = task
+        settingsHandler.postDelayed(task, 500)
+    }
+
+    private fun saveSettings(clearKey: Boolean = true, showToast: Boolean = true) {
         val prefs = SecureStore.prefs(this)
         val selectedSource = if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
@@ -538,13 +577,10 @@ class MainActivity : Activity() {
         val editor = prefs.edit()
             .putString("schedule_source", selectedSource)
             .putInt("${selectedSource}_refresh_minutes", mins)
-        if (selectedSource == "poweron") {
-            editor.putString("poweron_queue_id", selectedPowerOnQueue)
-        } else {
-            editor.putInt("refresh_minutes", mins)
-                .putString("region_slug", selectedRegion.slug)
-                .putString("queue_id", selectedQueue)
-        }
+        editor.putString("region_slug", selectedRegion.slug)
+            .putString("queue_id", selectedQueue)
+            .putString("poweron_queue_id", selectedPowerOnQueue)
+        if (selectedSource == "lapka") editor.putInt("refresh_minutes", mins)
         editor.apply()
         currentData = null
         statusView.text = "ОНОВЛЮЄМО ГРАФІК"
@@ -552,11 +588,11 @@ class MainActivity : Activity() {
         intervalsView.text = "Завантажуємо графік для нових налаштувань…"
         updatedView.text = ""
         WidgetUpdater.render(this, null, "Завантажуємо графік для нових налаштувань…")
-        keyInput.text.clear()
+        if (clearKey) keyInput.text.clear()
         ScheduleRefreshWorker.enqueue(this)
         ScheduleRefreshWorker.runNow(this)
         refresh()
-        Toast.makeText(this, "Налаштування збережено. Завантажуємо новий графік…", Toast.LENGTH_SHORT).show()
+        if (showToast) Toast.makeText(this, "Налаштування збережено. Завантажуємо новий графік…", Toast.LENGTH_SHORT).show()
     }
 
     private fun refresh() {
