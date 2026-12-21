@@ -108,11 +108,6 @@
         android:layout_marginTop="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <TextView
-            android:layout_width="3dp"
-            android:layout_height="16dp"
-            android:background="#FF53D58A"
-            android:text="" />
         <LinearLayout
              android:layout_width="0dp"
              android:layout_height="wrap_content"
@@ -120,14 +115,10 @@
              android:gravity="center_vertical"
              android:orientation="horizontal">
              <TextView
-            android:id="@+id/widget_day_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
-            android:text="Сьогодні"
-            android:textColor="#FFE7E8EC"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_width="3dp"
+            android:layout_height="16dp"
+            android:background="#FF53D58A"
+            android:text="" />
              <TextView
             android:id="@+id/widget_day_title"
             android:layout_width="wrap_content"
