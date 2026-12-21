@@ -164,6 +164,9 @@ class ScheduleRefreshWorker(
             }
             WidgetUpdater.render(applicationContext, data)
             scheduleNextBoundary(applicationContext, data)
+            if (inputData.getBoolean("automatic_update", false)) {
+                scheduleNextFiveMinuteRefresh(applicationContext)
+            }
             Result.success()
         }
     } catch (_: StaleScheduleRequestException) {
@@ -177,6 +180,22 @@ class ScheduleRefreshWorker(
             WidgetUpdater.render(applicationContext, null, e.message ?: "Не вдалося оновити графік")
         }
         Result.retry()
+    }
+
+    private fun scheduleNextFiveMinuteRefresh(context: Context) {
+        val prefs = SecureStore.prefs(context)
+        val source = ScheduleRepository.source(context)
+        val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30))
+        if (minutes != 5) return
+        val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+            .setInitialDelay(5, TimeUnit.MINUTES)
+            .setInputData(workDataOf("automatic_update" to true))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "power_schedule_refresh_5min",
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request
+        )
     }
 
     private fun scheduleNextBoundary(context: Context, data: ScheduleData) {
@@ -224,13 +243,31 @@ class ScheduleRefreshWorker(
         fun enqueue(context: Context) {
             val prefs = SecureStore.prefs(context)
             val source = ScheduleRepository.source(context)
-            val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30)).coerceIn(15, 120)
-            val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
-                .setInputData(workDataOf("automatic_update" to true))
-                .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "power_schedule_refresh", ExistingPeriodicWorkPolicy.UPDATE, request
-            )
+            val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30))
+                .coerceIn(5, 120)
+            val workManager = WorkManager.getInstance(context)
+            if (minutes == 5) {
+                // WorkManager periodic jobs have a 15-minute minimum. Use a delayed one-time
+                // work chain for the requested 5-minute cadence; Android may still defer it.
+                workManager.cancelUniquePeriodicWork("power_schedule_refresh")
+                val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+                    .setInitialDelay(5, TimeUnit.MINUTES)
+                    .setInputData(workDataOf("automatic_update" to true))
+                    .build()
+                workManager.enqueueUniqueWork(
+                    "power_schedule_refresh_5min",
+                    ExistingWorkPolicy.REPLACE,
+                    request
+                )
+            } else {
+                workManager.cancelUniqueWork("power_schedule_refresh_5min")
+                val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
+                    .setInputData(workDataOf("automatic_update" to true))
+                    .build()
+                workManager.enqueueUniquePeriodicWork(
+                    "power_schedule_refresh", ExistingPeriodicWorkPolicy.UPDATE, request
+                )
+            }
         }
 
         fun runNow(context: Context) {
