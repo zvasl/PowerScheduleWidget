@@ -32,10 +32,12 @@ data class ScheduleData(
 object ScheduleRepository {
     private const val BASE = "https://api.lapka.help"
     private const val POWERON_BASE = "https://api-poweron.toe.com.ua/api/a_gpv_g"
-    private const val CITY_ID = "21529"
-    private const val STREET_ID = "36558"
-    private const val HOUSE = "31"
-    private const val GROUP = "3.1"
+    private data class PowerOnProfile(val cityId: String, val streetId: String, val house: String)
+    private fun powerOnProfile(queue: String): PowerOnProfile = when (queue) {
+        "3.1" -> PowerOnProfile("21529", "36558", "31")
+        "5.1" -> PowerOnProfile("22014", "40171", "2")
+        else -> throw IllegalStateException("Для черги $queue ще не налаштовано адресу PowerOn. Потрібні параметри міста, вулиці та будинку.")
+    }
     private val zone = ZoneId.of("Europe/Kyiv")
 
     fun source(context: Context) = SecureStore.prefs(context).getString("schedule_source", "lapka") ?: "lapka"
@@ -84,13 +86,19 @@ object ScheduleRepository {
     }
 
     private fun fetchPowerOn(context: Context): ScheduleData {
+        val prefs = SecureStore.prefs(context)
+        val group = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
+        val profile = powerOnProfile(group)
+        val cityId = profile.cityId
+        val streetId = profile.streetId
+        val house = profile.house
         val now = ZonedDateTime.now(zone)
         val after = now.toLocalDate().minusDays(1).atTime(12, 0).atZone(ZoneOffset.UTC)
         val before = now.toLocalDate().plusDays(1).atStartOfDay(ZoneOffset.UTC)
         val query = "before=${enc(before.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
             "&after=${enc(after.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
-            "&group%5B%5D=${enc(GROUP)}&time=$CITY_ID$STREET_ID$HOUSE"
-        val debug = Base64.encodeToString("$CITY_ID/$STREET_ID".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            "&group%5B%5D=${enc(group)}&time=$cityId$streetId$house"
+        val debug = Base64.encodeToString("$cityId/$streetId".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val connection = (URL("$POWERON_BASE?$query").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 15000; readTimeout = 15000
             setRequestProperty("Accept", "application/ld+json, application/json, text/plain, */*")
@@ -112,7 +120,7 @@ object ScheduleRepository {
             for (i in 0 until members.length()) {
                 val item = members.optJSONObject(i) ?: continue
                 val date = item.optString("dateGraph").take(10)
-                val times = item.optJSONObject("dataJson")?.optJSONObject(GROUP)?.optJSONObject("times") ?: continue
+                val times = item.optJSONObject("dataJson")?.optJSONObject(group)?.optJSONObject("times") ?: continue
                 if (date == today.toString()) todayTimes = times
                 if (date == tomorrow.toString()) tomorrowTimes = times
             }
@@ -122,13 +130,14 @@ object ScheduleRepository {
             val currentSlot = now.toLocalTime().withMinute(if (now.minute < 30) 0 else 30).withSecond(0).withNano(0)
             val currentCode = times.optString(currentSlot.format(formatter), "0")
             val data = ScheduleData(
-                "Козівська громада", GROUP, currentCode == "1", powerOnIntervals(times),
+                "Тернопільська обл.", group, currentCode == "1", powerOnIntervals(times),
                 tomorrowTimes?.let { powerOnIntervals(it) }.orEmpty(), tomorrowTimes != null,
                 LocalTime.now(zone).format(formatter), "PowerOn · Тернопільобленерго",
                 times.length(), emptyList(), "poweron", todayGraphPublished
             )
-            if (source(context) != "poweron") throw StaleScheduleRequestException()
-            saveCached(context, data, "poweron", GROUP)
+            if (source(context) != "poweron" ||
+                (prefs.getString("poweron_queue_id", "3.1") ?: "3.1") != group) throw StaleScheduleRequestException()
+            saveCached(context, data, "poweron", group)
             return data
         } finally { connection.disconnect() }
     }
@@ -153,10 +162,13 @@ object ScheduleRepository {
         return try {
         val prefs = SecureStore.prefs(context)
         val active = source(context)
-        val raw = (prefs.getString(cacheKey(active), null) ?: if (active == "lapka") prefs.getString("schedule_cache", null) else null) ?: return null
+        val queueId = if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1"
+            else prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
+        val raw = (prefs.getString(cacheKey(active, queueId), null)
+            ?: if (active == "lapka") prefs.getString("schedule_cache", null)
+            else if (queueId == "3.1") prefs.getString("schedule_cache_poweron", null) else null) ?: return null
         val root = JSONObject(raw)
         val regionSlug = if (active == "lapka") prefs.getString("region_slug", "ternopil") ?: "ternopil" else "poweron"
-        val queueId = if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1" else GROUP
         if (root.optString("regionSlug") != regionSlug || root.optString("queueId") != queueId) return null
         fun readList(name: String): List<String> {
             val a = root.optJSONArray(name) ?: return emptyList()
@@ -179,7 +191,8 @@ object ScheduleRepository {
             cached.tomorrowIntervals == data.tomorrowIntervals
     }
 
-    private fun cacheKey(source: String) = if (source == "poweron") "schedule_cache_poweron" else "schedule_cache_lapka"
+    private fun cacheKey(source: String, queueId: String) =
+        if (source == "poweron") "schedule_cache_poweron_$queueId" else "schedule_cache_lapka"
     private fun saveCached(context: Context, data: ScheduleData, regionSlug: String, queueId: String) {
         val root = JSONObject().put("regionSlug", regionSlug).put("queueId", queueId)
             .put("region", data.region).put("queue", data.queue).put("isOffNow", data.isOffNow)
@@ -190,8 +203,11 @@ object ScheduleRepository {
             .put("todayRawCount", data.todayRawCount).put("todaySkippedIndexes", org.json.JSONArray(data.todaySkippedIndexes))
             .put("todayPublished", data.todayPublished)
         val prefs = SecureStore.prefs(context)
-        prefs.edit().putString(cacheKey(data.sourceId), root.toString()).apply()
+        prefs.edit().putString(cacheKey(data.sourceId, queueId), root.toString()).apply()
         if (data.sourceId == "lapka") prefs.edit().putString("schedule_cache", root.toString()).apply()
+        if (data.sourceId == "poweron" && queueId == "3.1") {
+            prefs.edit().putString("schedule_cache_poweron", root.toString()).apply()
+        }
     }
 
     private data class IntervalParseResult(val intervals: List<String>, val skippedIndexes: List<Int>)
