@@ -107,7 +107,7 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.widget_main_content, View.VISIBLE)
         views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_interval_list_container, if (showSpecialMessage) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.widget_more_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_more_intervals, if (data != null) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.widget_special_message, if (showSpecialMessage) View.VISIBLE else View.GONE)
         if (showSpecialMessage) {
@@ -184,7 +184,8 @@ object WidgetUpdater {
             val intervals = adapterIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
             views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
-            views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
+            views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
+            views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
             if (!showIntervals) {
                 views.setTextViewText(R.id.widget_intervals, "На завтра графік ще не опубліковано")
             } else if (intervals.isEmpty()) {
@@ -199,12 +200,7 @@ object WidgetUpdater {
                 views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
-                if (intervals.size >= 3) {
-                    views.setTextViewText(R.id.widget_more_intervals, "Свайпни! Всього ${intervals.size} відключень")
-                    views.setViewVisibility(R.id.widget_more_intervals, View.VISIBLE)
-                } else {
-                    views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
-                }
+
             }
             views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
         }
