@@ -30,6 +30,8 @@ class MainActivity : Activity() {
     private var scaleDesign = "design1"
     private lateinit var regionSpinner: Spinner
     private lateinit var queueSpinner: Spinner
+    private lateinit var powerOnQueueSpinner: Spinner
+    private lateinit var powerOnPanel: LinearLayout
     private lateinit var intervalSpinner: Spinner
     private lateinit var statusView: TextView
     private lateinit var intervalsView: TextView
@@ -113,6 +115,15 @@ class MainActivity : Activity() {
         content.addView(sourceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
         lapkaPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(lapkaPanel)
+        powerOnPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(powerOnPanel)
+        powerOnPanel.addView(label("Черга PowerOn", 13f, 0xFFB8BBC2.toInt()))
+        powerOnQueueSpinner = Spinner(this).apply {
+            adapter = spinnerAdapter(queues)
+            background = fieldBackground()
+            minimumHeight = dp(54)
+        }
+        powerOnPanel.addView(powerOnQueueSpinner, LinearLayout.LayoutParams(-1, dp(56)))
         lapkaPanel.addView(label("Особистий API-ключ Lapka — зберігається зашифрованим на телефоні", 13f, 0xFFB8BBC2.toInt()))
         lapkaPanel.addView(label("API-КЛЮЧ LAPKA", 13f, 0xFFFFD166.toInt()))
 
@@ -231,11 +242,14 @@ class MainActivity : Activity() {
         regionSpinner.setSelection(regions.indexOfFirst { it.slug == savedRegion }.takeIf { it >= 0 } ?: regions.indexOfFirst { it.slug == "ternopil" })
         val savedQueue = prefs.getString("queue_id", "3.1") ?: "3.1"
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
+        val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
+        powerOnQueueSpinner.setSelection(queues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
         intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
         sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = sourceSpinner.selectedItemPosition == 1
             lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
+            powerOnPanel.visibility = if (powerOn) View.VISIBLE else View.GONE
             val refreshKey = if (powerOn) "poweron_refresh_minutes" else "lapka_refresh_minutes"
             val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
             intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
@@ -510,6 +524,7 @@ class MainActivity : Activity() {
         val selectedSource = if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
+        val selectedPowerOnQueue = queues[powerOnQueueSpinner.selectedItemPosition]
         val newKey = keyInput.text.toString().trim()
         if (newKey.isNotBlank()) SecureStore.saveApiKey(this, newKey)
         val hasSavedKey = SecureStore.apiKey(this).orEmpty().isNotBlank()
@@ -522,7 +537,9 @@ class MainActivity : Activity() {
         val editor = prefs.edit()
             .putString("schedule_source", selectedSource)
             .putInt("${selectedSource}_refresh_minutes", mins)
-        if (selectedSource == "lapka") {
+        if (selectedSource == "poweron") {
+            editor.putString("poweron_queue_id", selectedPowerOnQueue)
+        } else {
             editor.putInt("refresh_minutes", mins)
                 .putString("region_slug", selectedRegion.slug)
                 .putString("queue_id", selectedQueue)
