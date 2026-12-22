@@ -51,13 +51,14 @@ object ScheduleRepository {
     private val zone = ZoneId.of("Europe/Kyiv")
 
     fun source(context: Context) = SecureStore.prefs(context).getString("schedule_source", "lapka") ?: "lapka"
-    fun fetch(context: Context): ScheduleData = if (source(context) == "poweron") fetchPowerOn(context) else fetchLapka(context)
+    fun fetch(context: Context, queueOverride: String? = null): ScheduleData =
+        if (source(context) == "poweron") fetchPowerOn(context, queueOverride) else fetchLapka(context, queueOverride)
 
-    private fun fetchLapka(context: Context): ScheduleData {
+    private fun fetchLapka(context: Context, queueOverride: String? = null): ScheduleData {
         val key = SecureStore.apiKey(context) ?: throw IllegalStateException("Додайте власний API-ключ Lapka у налаштуваннях.")
         val prefs = SecureStore.prefs(context)
         val regionSlug = prefs.getString("region_slug", "ternopil") ?: "ternopil"
-        val queueId = prefs.getString("queue_id", "3.1") ?: "3.1"
+        val queueId = queueOverride ?: (prefs.getString("queue_id", "3.1") ?: "3.1")
         val operator = prefs.getString("operator_key", "") ?: ""
         val path = "$BASE/v1/regions/${enc(regionSlug)}/queues/${enc(queueId)}" + if (operator.isBlank()) "" else "?operator=${enc(operator)}"
         val connection = (URL(path).openConnection() as HttpURLConnection).apply {
@@ -89,15 +90,16 @@ object ScheduleRepository {
             )
             if (source(context) != "lapka" ||
                 (prefs.getString("region_slug", "ternopil") ?: "ternopil") != regionSlug ||
-                (prefs.getString("queue_id", "3.1") ?: "3.1") != queueId) throw StaleScheduleRequestException()
+                (queueOverride == null && (prefs.getString("queue_id", "3.1") ?: "3.1") != queueId) ||
+                (queueOverride != null && !prefs.getBoolean("per_widget_queue_enabled", false))) throw StaleScheduleRequestException()
             saveCached(context, data, regionSlug, queueId)
             return data
         } finally { connection.disconnect() }
     }
 
-    private fun fetchPowerOn(context: Context): ScheduleData {
+    private fun fetchPowerOn(context: Context, queueOverride: String? = null): ScheduleData {
         val prefs = SecureStore.prefs(context)
-        val group = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
+        val group = queueOverride ?: (prefs.getString("poweron_queue_id", "3.1") ?: "3.1")
         val profile = powerOnProfile(group)
         val cityId = profile.cityId
         val streetId = profile.streetId
@@ -146,7 +148,8 @@ object ScheduleRepository {
                 times.length(), emptyList(), "poweron", todayGraphPublished
             )
             if (source(context) != "poweron" ||
-                (prefs.getString("poweron_queue_id", "3.1") ?: "3.1") != group) throw StaleScheduleRequestException()
+                (queueOverride == null && (prefs.getString("poweron_queue_id", "3.1") ?: "3.1") != group) ||
+                (queueOverride != null && !prefs.getBoolean("per_widget_queue_enabled", false))) throw StaleScheduleRequestException()
             saveCached(context, data, "poweron", group)
             return data
         } finally { connection.disconnect() }
@@ -168,11 +171,11 @@ object ScheduleRepository {
         return result
     }
 
-    fun cached(context: Context): ScheduleData? {
+    fun cached(context: Context, queueOverride: String? = null): ScheduleData? {
         return try {
         val prefs = SecureStore.prefs(context)
         val active = source(context)
-        val queueId = if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1"
+        val queueId = queueOverride ?: if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1"
             else prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
         val raw = (prefs.getString(cacheKey(active, queueId), null)
             ?: if (active == "lapka") prefs.getString("schedule_cache", null)
@@ -202,7 +205,7 @@ object ScheduleRepository {
     }
 
     private fun cacheKey(source: String, queueId: String) =
-        if (source == "poweron") "schedule_cache_poweron_$queueId" else "schedule_cache_lapka"
+        if (source == "poweron") "schedule_cache_poweron_$queueId" else "schedule_cache_lapka_$queueId"
     private fun saveCached(context: Context, data: ScheduleData, regionSlug: String, queueId: String) {
         val root = JSONObject().put("regionSlug", regionSlug).put("queueId", queueId)
             .put("region", data.region).put("queue", data.queue).put("isOffNow", data.isOffNow)
@@ -214,7 +217,7 @@ object ScheduleRepository {
             .put("todayPublished", data.todayPublished)
         val prefs = SecureStore.prefs(context)
         prefs.edit().putString(cacheKey(data.sourceId, queueId), root.toString()).apply()
-        if (data.sourceId == "lapka") prefs.edit().putString("schedule_cache", root.toString()).apply()
+        if (data.sourceId == "lapka" && queueId == (prefs.getString("queue_id", "3.1") ?: "3.1")) prefs.edit().putString("schedule_cache", root.toString()).apply()
         if (data.sourceId == "poweron" && queueId == "3.1") {
             prefs.edit().putString("schedule_cache_poweron", root.toString()).apply()
         }
