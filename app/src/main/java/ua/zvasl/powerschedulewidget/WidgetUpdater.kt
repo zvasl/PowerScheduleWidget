@@ -157,8 +157,8 @@ object WidgetUpdater {
         )
         views.setOnClickPendingIntent(R.id.widget_settings_button, openIntent)
         if (perWidget) {
-            val chooseQueueIntent = Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_WIDGET_QUEUE_PICKER_ID, id)
+            val chooseQueueIntent = Intent(context, QueuePickerActivity::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             val chooseQueuePending = PendingIntent.getActivity(
