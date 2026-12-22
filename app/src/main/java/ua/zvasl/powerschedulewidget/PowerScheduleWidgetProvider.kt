@@ -268,7 +268,7 @@ class ScheduleRefreshWorker(
                 .setInputData(workDataOf("automatic_update" to false))
                 .build()
             workManager.enqueueUniqueWork(
-                "power_schedule_boundary_refresh",
+                "power_schedule_boundary_refresh$suffix",
                 ExistingWorkPolicy.REPLACE,
                 request
             )
@@ -281,8 +281,8 @@ class ScheduleRefreshWorker(
             old.tomorrowPublished != fresh.tomorrowPublished
     }
 
-    private fun notifyScheduleChanged(data: ScheduleData) {
-        ScheduleChangeNotification.show(applicationContext, 5101)
+    private fun notifyScheduleChanged(data: ScheduleData, notificationId: Int) {
+        ScheduleChangeNotification.show(applicationContext, notificationId)
     }
 
     companion object {
