@@ -22,18 +22,42 @@ object WidgetUpdater {
     const val ACTION_TODAY = "ua.zvasl.powerschedulewidget.SHOW_TODAY"
     const val ACTION_TOMORROW = "ua.zvasl.powerschedulewidget.SHOW_TOMORROW"
     const val ACTION_REFRESH = "ua.zvasl.powerschedulewidget.REFRESH"
+    const val ACTION_SELECT_QUEUE = "ua.zvasl.powerschedulewidget.SELECT_QUEUE"
 
     fun render(context: Context, data: ScheduleData?, error: String? = null) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, PowerScheduleWidgetProvider::class.java))
-        ids.forEach { id -> renderOne(context, manager, id, data, error) }
+        val prefs = SecureStore.prefs(context)
+        val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
+        ids.forEach { id ->
+            if (perWidget) {
+                val queue = widgetQueue(context, id)
+                renderOne(context, manager, id, ScheduleRepository.cached(context, queue), error)
+            } else {
+                renderOne(context, manager, id, data, error)
+            }
+        }
     }
 
-    fun renderOne(context: Context, manager: AppWidgetManager, id: Int, data: ScheduleData?, error: String? = null) {
-        val tomorrow = SecureStore.prefs(context).getBoolean("widget_${id}_tomorrow", false)
+    fun widgetQueue(context: Context, id: Int): String {
+        val prefs = SecureStore.prefs(context)
+        val source = ScheduleRepository.source(context)
+        val global = if (source == "poweron") prefs.getString("poweron_queue_id", "3.1")
+            else prefs.getString("queue_id", "3.1")
+        return prefs.getString("widget_${id}_queue", global ?: "3.1") ?: (global ?: "3.1")
+    }
+
+    fun renderOne(context: Context, manager: AppWidgetManager, id: Int, dataInput: ScheduleData?, error: String? = null) {
+        val prefs = SecureStore.prefs(context)
+        val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
+        val selectedWidgetQueue = if (perWidget) widgetQueue(context, id) else null
+        val data = if (perWidget) {
+            ScheduleRepository.cached(context, selectedWidgetQueue) ?: dataInput?.takeIf { it.queue == selectedWidgetQueue }
+        } else dataInput
+        val tomorrow = prefs.getBoolean("widget_${id}_tomorrow", false)
         val widgetOptions = manager.getAppWidgetOptions(id)
         val minWidthDp = widgetOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-        val scalePrefs = SecureStore.prefs(context)
+        val scalePrefs = prefs
         val design = scalePrefs.getString("widget_design", "design1") ?: "design1"
         val design2 = design == "design2"
         val sourceId = data?.sourceId ?: ScheduleRepository.source(context)
@@ -132,6 +156,19 @@ object WidgetUpdater {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         views.setOnClickPendingIntent(R.id.widget_settings_button, openIntent)
+        if (perWidget) {
+            val chooseQueueIntent = Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_WIDGET_QUEUE_PICKER_ID, id)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            val chooseQueuePending = PendingIntent.getActivity(
+                context, id * 37 + 11, chooseQueueIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_queue, chooseQueuePending)
+        } else {
+            views.setOnClickPendingIntent(R.id.widget_queue, null)
+        }
         views.setOnClickPendingIntent(R.id.widget_today, actionIntent(context, id, ACTION_TODAY))
         views.setOnClickPendingIntent(R.id.widget_tomorrow, actionIntent(context, id, ACTION_TOMORROW))
         val refreshIntent = actionIntent(context, id, ACTION_REFRESH)
@@ -145,7 +182,8 @@ object WidgetUpdater {
         if (data == null) {
             views.setTextViewText(R.id.widget_region, "Перевірте підключення")
             views.setViewVisibility(R.id.widget_queue, View.VISIBLE)
-            views.setTextViewText(R.id.widget_queue, if (sourceId == "poweron") "Черга ${SecureStore.prefs(context).getString("poweron_queue_id", "3.1") ?: "3.1"}" else "Lapka")
+            val queueText = selectedWidgetQueue ?: if (sourceId == "poweron") prefs.getString("poweron_queue_id", "3.1") ?: "3.1" else prefs.getString("queue_id", "3.1") ?: "3.1"
+            views.setTextViewText(R.id.widget_queue, if (sourceId == "poweron" || perWidget) "Черга $queueText" else "Lapka · $queueText")
             views.setTextViewText(R.id.widget_day_title, "Графік відключень")
             views.setTextViewText(R.id.widget_status, "НЕМАЄ ДАНИХ")
             views.setTextColor(R.id.widget_status, 0xFFFFD166.toInt())
