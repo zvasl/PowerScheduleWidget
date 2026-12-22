@@ -159,37 +159,73 @@ class ScheduleRefreshWorker(
     context: Context,
     params: androidx.work.WorkerParameters
 ) : androidx.work.CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = try {
-        val previous = ScheduleRepository.cached(applicationContext)
-        val data = ScheduleRepository.fetch(applicationContext)
-        // A newer settings selection may have superseded this request while it was in flight.
-        if (!ScheduleRepository.isCurrentData(applicationContext, data)) {
-            Result.success()
-        } else {
-            if (inputData.getBoolean("automatic_update", false) &&
-                SecureStore.prefs(applicationContext).getBoolean("notifications_enabled", true) &&
-                previous != null && scheduleChanged(previous, data)
-            ) {
-                notifyScheduleChanged(data)
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val prefs = SecureStore.prefs(context)
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PowerScheduleWidgetProvider::class.java))
+        val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
+        return try {
+            if (perWidget && ids.isNotEmpty()) {
+                var retryNeeded = false
+                ids.forEach { id ->
+                    val queue = WidgetUpdater.widgetQueue(context, id)
+                    try {
+                        val previous = ScheduleRepository.cached(context, queue)
+                        val data = ScheduleRepository.fetch(context, queue)
+                        if (prefs.getBoolean("per_widget_queue_enabled", false) &&
+                            WidgetUpdater.widgetQueue(context, id) == queue) {
+                            if (inputData.getBoolean("automatic_update", false) &&
+                                prefs.getBoolean("notifications_enabled", true) &&
+                                previous != null && scheduleChanged(previous, data)) {
+                                notifyScheduleChanged(data, 5101 + id)
+                            }
+                            WidgetUpdater.renderOne(context, manager, id, data)
+                            scheduleNextBoundary(context, data, "widget_$id")
+                        }
+                    } catch (_: StaleScheduleRequestException) {
+                        // A queue was changed while this request was running.
+                    } catch (_: Exception) {
+                        val cached = ScheduleRepository.cached(context, queue)
+                        WidgetUpdater.renderOne(context, manager, id, cached, "Не вдалося оновити графік")
+                        retryNeeded = true
+                    }
+                }
+                if (inputData.getBoolean("automatic_update", false)) {
+                    scheduleNextFiveMinuteRefresh(context)
+                }
+                if (retryNeeded) Result.retry() else Result.success()
+            } else {
+                val previous = ScheduleRepository.cached(context)
+                val data = ScheduleRepository.fetch(context)
+                if (!ScheduleRepository.isCurrentData(context, data)) {
+                    Result.success()
+                } else {
+                    if (inputData.getBoolean("automatic_update", false) &&
+                        prefs.getBoolean("notifications_enabled", true) &&
+                        previous != null && scheduleChanged(previous, data)
+                    ) {
+                        notifyScheduleChanged(data, 5101)
+                    }
+                    WidgetUpdater.render(context, data)
+                    scheduleNextBoundary(context, data)
+                    if (inputData.getBoolean("automatic_update", false)) {
+                        scheduleNextFiveMinuteRefresh(context)
+                    }
+                    Result.success()
+                }
             }
-            WidgetUpdater.render(applicationContext, data)
-            scheduleNextBoundary(applicationContext, data)
-            if (inputData.getBoolean("automatic_update", false)) {
-                scheduleNextFiveMinuteRefresh(applicationContext)
-            }
+        } catch (_: StaleScheduleRequestException) {
             Result.success()
+        } catch (e: Exception) {
+            val cached = ScheduleRepository.cached(context)
+            if (cached != null) {
+                WidgetUpdater.render(context, cached)
+            } else {
+                WidgetUpdater.render(context, null, e.message ?: "Не вдалося оновити графік")
+            }
+            Result.retry()
         }
-    } catch (_: StaleScheduleRequestException) {
-        // Ignore an older request; a fresh request for the selected queue is already needed.
-        Result.success()
-    } catch (e: Exception) {
-        val cached = ScheduleRepository.cached(applicationContext)
-        if (cached != null) {
-            WidgetUpdater.render(applicationContext, cached)
-        } else {
-            WidgetUpdater.render(applicationContext, null, e.message ?: "Не вдалося оновити графік")
-        }
-        Result.retry()
     }
 
     private fun scheduleNextFiveMinuteRefresh(context: Context) {
@@ -208,7 +244,7 @@ class ScheduleRefreshWorker(
         )
     }
 
-    private fun scheduleNextBoundary(context: Context, data: ScheduleData) {
+    private fun scheduleNextBoundary(context: Context, data: ScheduleData, suffix: String = "") {
         val now = LocalTime.now()
         val pattern = Regex("""(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})""")
         val nextDelay = data.todayIntervals.flatMap { interval ->
@@ -225,7 +261,7 @@ class ScheduleRefreshWorker(
 
         val workManager = WorkManager.getInstance(context)
         if (nextDelay == null) {
-            workManager.cancelUniqueWork("power_schedule_boundary_refresh")
+            workManager.cancelUniqueWork("power_schedule_boundary_refresh$suffix")
         } else {
             val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInitialDelay(maxOf(nextDelay, 1000L), TimeUnit.MILLISECONDS)
