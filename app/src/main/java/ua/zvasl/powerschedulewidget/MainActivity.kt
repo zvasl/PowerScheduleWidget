@@ -1,7 +1,6 @@
 package ua.zvasl.powerschedulewidget
 
 import android.app.Activity
-import android.appwidget.AppWidgetManager
 import android.app.AlertDialog
 import android.app.NotificationManager
 import android.Manifest
@@ -306,7 +305,6 @@ class MainActivity : Activity() {
         }
         updateSourcePanels()
         updateQueueSelectionVisibility()
-        if (intent?.hasExtra(EXTRA_WIDGET_QUEUE_PICKER_ID) == true) showWidgetQueuePicker()
 
         currentData = ScheduleRepository.cached(this)
         if (currentData != null) showData()
@@ -332,7 +330,6 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         showScheduleChangedDialogIfRequested(intent)
-        if (intent.hasExtra(EXTRA_WIDGET_QUEUE_PICKER_ID)) showWidgetQueuePicker()
     }
 
     private fun showScheduleChangedDialogIfRequested(intent: Intent?) {
@@ -356,32 +353,6 @@ class MainActivity : Activity() {
             queueSpinner.visibility = if (perWidget) View.GONE else View.VISIBLE
             lapkaQueueLabel.visibility = if (perWidget) View.GONE else View.VISIBLE
         }
-    }
-
-    private fun showWidgetQueuePicker() {
-        val widgetId = intent.getIntExtra(EXTRA_WIDGET_QUEUE_PICKER_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        if (!SecureStore.prefs(this).getBoolean("per_widget_queue_enabled", false)) return
-        val prefs = SecureStore.prefs(this)
-        val powerOn = ScheduleRepository.source(this) == "poweron"
-        val options = if (powerOn) powerOnQueues else queues
-        val globalQueue = if (powerOn) prefs.getString("poweron_queue_id", "3.1") else prefs.getString("queue_id", "3.1")
-        val selected = prefs.getString("widget_${widgetId}_queue", globalQueue ?: "3.1") ?: (globalQueue ?: "3.1")
-        AlertDialog.Builder(this)
-            .setTitle("Виберіть чергу для віджета")
-            .setSingleChoiceItems(options.toTypedArray(), options.indexOf(selected).coerceAtLeast(0)) { dialog, which ->
-                prefs.edit().putString("widget_${widgetId}_queue", options[which]).apply()
-                dialog.dismiss()
-                ScheduleRefreshWorker.runNow(this)
-                finish()
-            }
-            .setNegativeButton("Скасувати") { dialog, _ -> dialog.dismiss(); finish() }
-            .setOnCancelListener { finish() }
-            .show()
-    }
-
-    companion object {
-        const val EXTRA_WIDGET_QUEUE_PICKER_ID = "ua.zvasl.powerschedulewidget.WIDGET_QUEUE_PICKER_ID"
     }
 
     private fun updateNotificationPermissionUi() {
