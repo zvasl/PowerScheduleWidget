@@ -1,6 +1,7 @@
 package ua.zvasl.powerschedulewidget
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.app.AlertDialog
 import android.app.NotificationManager
 import android.Manifest
