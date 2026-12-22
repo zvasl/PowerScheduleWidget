@@ -332,6 +332,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         showScheduleChangedDialogIfRequested(intent)
+        if (intent.hasExtra(EXTRA_WIDGET_QUEUE_PICKER_ID)) showWidgetQueuePicker()
     }
 
     private fun showScheduleChangedDialogIfRequested(intent: Intent?) {
