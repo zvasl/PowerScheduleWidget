@@ -34,6 +34,9 @@ class MainActivity : Activity() {
     private lateinit var queueSpinner: Spinner
     private lateinit var powerOnQueueSpinner: Spinner
     private lateinit var powerOnPanel: LinearLayout
+    private lateinit var widgetQueueSwitch: Switch
+    private lateinit var powerOnQueueLabel: TextView
+    private lateinit var lapkaQueueLabel: TextView
     private lateinit var intervalSpinner: Spinner
     private lateinit var statusView: TextView
     private lateinit var intervalsView: TextView
@@ -123,13 +126,28 @@ class MainActivity : Activity() {
         content.addView(lapkaPanel)
         powerOnPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(powerOnPanel)
-        powerOnPanel.addView(label("Черга PowerOn", 13f, 0xFFB8BBC2.toInt()))
+        powerOnQueueLabel = label("Черга PowerOn", 13f, 0xFFB8BBC2.toInt())
+        powerOnPanel.addView(powerOnQueueLabel)
         powerOnQueueSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(powerOnQueues)
             background = fieldBackground()
             minimumHeight = dp(54)
         }
         powerOnPanel.addView(powerOnQueueSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        widgetQueueSwitch = Switch(this).apply {
+            text = "Дозволити вибір черги на віджеті"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            isChecked = prefs.getBoolean("per_widget_queue_enabled", false)
+        }
+        content.addView(widgetQueueSwitch)
+        widgetQueueSwitch.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("per_widget_queue_enabled", enabled).apply()
+            updateQueueSelectionVisibility()
+            WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+            ScheduleRefreshWorker.enqueue(this@MainActivity)
+            ScheduleRefreshWorker.runNow(this@MainActivity)
+        }
         lapkaPanel.addView(label("Особистий API-ключ Lapka — зберігається зашифрованим на телефоні", 13f, 0xFFB8BBC2.toInt()))
         lapkaPanel.addView(label("API-КЛЮЧ LAPKA", 13f, 0xFFFFD166.toInt()))
 
@@ -162,7 +180,8 @@ class MainActivity : Activity() {
         }
         lapkaPanel.addView(regionSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
-        lapkaPanel.addView(label("Черга", 13f, 0xFFB8BBC2.toInt()))
+        lapkaQueueLabel = label("Черга", 13f, 0xFFB8BBC2.toInt())
+        lapkaPanel.addView(lapkaQueueLabel)
         queueSpinner = Spinner(this).apply {
             adapter = spinnerAdapter(queues)
             background = fieldBackground()
@@ -285,6 +304,8 @@ class MainActivity : Activity() {
             } else false
         }
         updateSourcePanels()
+        updateQueueSelectionVisibility()
+        if (intent?.hasExtra(EXTRA_WIDGET_QUEUE_PICKER_ID) == true) showWidgetQueuePicker()
 
         currentData = ScheduleRepository.cached(this)
         if (currentData != null) showData()
@@ -320,6 +341,45 @@ class MainActivity : Activity() {
             .setPositiveButton("ОК") { _, _ -> finish() }
             .setCancelable(false)
             .show()
+    }
+
+    private fun updateQueueSelectionVisibility() {
+        if (!::widgetQueueSwitch.isInitialized) return
+        val perWidget = widgetQueueSwitch.isChecked
+        if (::powerOnQueueSpinner.isInitialized) {
+            powerOnQueueSpinner.visibility = if (perWidget) View.GONE else View.VISIBLE
+            powerOnQueueLabel.visibility = if (perWidget) View.GONE else View.VISIBLE
+        }
+        if (::queueSpinner.isInitialized) {
+            queueSpinner.visibility = if (perWidget) View.GONE else View.VISIBLE
+            lapkaQueueLabel.visibility = if (perWidget) View.GONE else View.VISIBLE
+        }
+    }
+
+    private fun showWidgetQueuePicker() {
+        val widgetId = intent.getIntExtra(EXTRA_WIDGET_QUEUE_PICKER_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        if (!SecureStore.prefs(this).getBoolean("per_widget_queue_enabled", false)) return
+        val prefs = SecureStore.prefs(this)
+        val powerOn = ScheduleRepository.source(this) == "poweron"
+        val options = if (powerOn) powerOnQueues else queues
+        val globalQueue = if (powerOn) prefs.getString("poweron_queue_id", "3.1") else prefs.getString("queue_id", "3.1")
+        val selected = prefs.getString("widget_${widgetId}_queue", globalQueue ?: "3.1") ?: (globalQueue ?: "3.1")
+        AlertDialog.Builder(this)
+            .setTitle("Виберіть чергу для віджета")
+            .setSingleChoiceItems(options.toTypedArray(), options.indexOf(selected).coerceAtLeast(0)) { dialog, which ->
+                prefs.edit().putString("widget_${widgetId}_queue", options[which]).apply()
+                dialog.dismiss()
+                ScheduleRefreshWorker.runNow(this)
+                finish()
+            }
+            .setNegativeButton("Скасувати") { dialog, _ -> dialog.dismiss(); finish() }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    companion object {
+        const val EXTRA_WIDGET_QUEUE_PICKER_ID = "ua.zvasl.powerschedulewidget.WIDGET_QUEUE_PICKER_ID"
     }
 
     private fun updateNotificationPermissionUi() {
