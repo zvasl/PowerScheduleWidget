@@ -23,8 +23,12 @@ import java.time.format.DateTimeFormatter
 
 class PowerScheduleWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val cached = ScheduleRepository.cached(context)
-        ids.forEach { WidgetUpdater.renderOne(context, manager, it, cached, if (cached == null) "Завантажуємо перші дані…" else null) }
+        val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
+        ids.forEach { id ->
+            val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
+                else ScheduleRepository.cached(context)
+            WidgetUpdater.renderOne(context, manager, id, cached, if (cached == null) "Завантажуємо перші дані…" else null)
+        }
         ScheduleRefreshWorker.enqueue(context)
         ScheduleRefreshWorker.runNow(context)
     }
@@ -36,7 +40,9 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle
     ) {
         super.onAppWidgetOptionsChanged(context, manager, appWidgetId, newOptions)
-        val cached = ScheduleRepository.cached(context)
+        val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
+        val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, appWidgetId))
+            else ScheduleRepository.cached(context)
         WidgetUpdater.renderOne(
             context,
             manager,
@@ -58,7 +64,9 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
 
                     // Негайно показуємо вибрану вкладку з кешу, не чекаючи мережі.
                     val manager = AppWidgetManager.getInstance(context)
-                    val cached = ScheduleRepository.cached(context)
+                    val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
+                    val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
+                        else ScheduleRepository.cached(context)
                     WidgetUpdater.renderOne(
                         context,
                         manager,
@@ -77,7 +85,9 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                     // Reset the list immediately from cache; the worker will replace it with fresh API data.
-                    val cached = ScheduleRepository.cached(context)
+                    val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
+                    val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
+                        else ScheduleRepository.cached(context)
                     WidgetUpdater.renderOne(
                         context,
                         AppWidgetManager.getInstance(context),
