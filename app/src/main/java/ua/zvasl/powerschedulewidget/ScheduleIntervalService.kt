@@ -69,7 +69,14 @@ private class ScheduleIntervalFactory(
         // local preferences/cache whenever Android asks the factory to refresh.
         val prefs = SecureStore.prefs(context)
         val tomorrow = prefs.getBoolean("widget_${appWidgetId}_tomorrow", false)
-        val data = ScheduleRepository.cached(context)
+        // In per-widget mode each widget must read intervals from its own queue cache.
+        // Using the global cache here leaves the previous queue's rows visible after switching.
+        val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
+        val data = if (perWidget) {
+            ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, appWidgetId))
+        } else {
+            ScheduleRepository.cached(context)
+        }
         intervals = when {
             data == null -> emptyList()
             tomorrow && !data.tomorrowPublished -> emptyList()
