@@ -43,7 +43,7 @@ object ScheduleRepository {
         "3.2" -> PowerOnProfile("1032", "42036", "45")
         "4.1" -> PowerOnProfile("1032", "47891", "23")
         "4.2" -> PowerOnProfile("20991", "32883", "4")
-        "5.1" -> PowerOnProfile("21973", "39702", "20")
+        "5.1" -> PowerOnProfile("22014", "40171", "2")
         "5.2" -> PowerOnProfile("21973", "39702", "20")
         "6.1" -> PowerOnProfile("22097", "41450", "5")
         "6.2" -> PowerOnProfile("514", "31361", "11")
