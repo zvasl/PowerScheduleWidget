@@ -32,10 +32,9 @@ class NotificationSpeechWorker(
             val uri = NotificationSoundSettings.systemSoundUri(applicationContext)
                 ?: return Result.success()
             val player = runCatching {
-                MediaPlayer.create(applicationContext, uri)
+                NotificationAudioPlayback.fromUri(applicationContext, uri)
             }.getOrNull() ?: return Result.success()
             val level = volume / 100f
-            player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
             player.setVolume(level, level)
             try {
                 suspendCancellableCoroutine { continuation ->
@@ -81,13 +80,12 @@ class NotificationSpeechWorker(
             else -> R.raw.voice_female
         }
         val player = runCatching {
-            MediaPlayer.create(applicationContext, soundRes)
+            NotificationAudioPlayback.fromRaw(applicationContext, soundRes)
         }.getOrNull() ?: return Result.success()
 
         val level = volume / 100f
         // Route bundled speech through the notification stream, just like
         // the preview, so Android notification volume controls the voice.
-        player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
         player.setVolume(level, level)
         try {
             suspendCancellableCoroutine { continuation ->
