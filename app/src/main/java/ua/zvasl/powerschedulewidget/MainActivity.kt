@@ -1049,3 +1049,32 @@ class MainActivity : Activity() {
                 .setPositiveButton("Увійти") { _, _ ->
                     if (pin.text.toString() == "1970") {
                         LapkaTestSession.activate {
+                            if (!isFinishing) runOnUiThread { recreate() }
+                        }
+                        recreate()
+                    } else {
+                        Toast.makeText(this, "Неправильний PIN-код", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .show()
+        } else {
+            val reset = Runnable { versionTapCount = 0 }
+            versionTapReset = reset
+            versionTapHandler.postDelayed(reset, 5_000L)
+        }
+    }
+
+    override fun onDestroy() {
+        versionTapReset?.let { versionTapHandler.removeCallbacks(it) }
+        if (isFinishing && LapkaTestSession.enabled) LapkaTestSession.deactivate()
+        pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
+        previewPlayer?.let { player ->
+            runCatching { if (player.isPlaying) player.stop() }
+            runCatching { player.release() }
+        }
+        previewPlayer = null
+        previewTone?.release()
+        executor.shutdown()
+        super.onDestroy()
+    }
+}
