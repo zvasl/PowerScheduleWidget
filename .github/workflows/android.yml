@@ -1,4 +1,4 @@
-name: Android APK - PowerScheduleWidget 0.10.12 (voice playback initialization fix)
+name: Android APK - PowerScheduleWidget 0.10.13 (sound notifications master switch)
 # Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
 
 on:
