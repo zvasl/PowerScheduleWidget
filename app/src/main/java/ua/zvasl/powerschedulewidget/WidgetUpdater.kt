@@ -96,7 +96,9 @@ object WidgetUpdater {
         val tabsBase = if (design2) { if (compact) 15f else 17f } else 11f
         val dateBase = if (design2) { if (compact) 15f else 17f } else 12f
         val statusBase = if (design2) { if (compact) 19f else 28f } else 14f
-        val subtitleBase = if (design2) { if (compact) 12f else 15f } else 9f\n        val regionBase = if (design2) { if (compact) 10f else 12f } else 9f\n        val queueBase = if (design2) { if (compact) 10f else 12f } else 9f
+        val subtitleBase = if (design2) { if (compact) 12f else 15f } else 9f
+        val regionBase = if (design2) { if (compact) 10f else 12f } else 9f
+        val queueBase = if (design2) { if (compact) 10f else 12f } else 9f
         val intervalsBase = if (design2) { if (compact) 12f else 15f } else 9f
         val updatedBase = if (design2) { if (compact) 10f else 12f } else 8f
         val totalCountBase = if (design2) { if (compact) 10f else 11f } else 12f
@@ -115,7 +117,9 @@ object WidgetUpdater {
         // The status icon has its own independent scale control.
         views.setFloat(R.id.widget_status_icon, "setScaleX", scale("scale_status_icon"))
         views.setFloat(R.id.widget_status_icon, "setScaleY", scale("scale_status_icon"))
-        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status_subtitle"))\n        views.setTextViewTextSize(R.id.widget_region, android.util.TypedValue.COMPLEX_UNIT_SP, regionBase * scale("scale_region"))\n        views.setTextViewTextSize(R.id.widget_queue, android.util.TypedValue.COMPLEX_UNIT_SP, queueBase * scale("scale_queue"))
+        views.setTextViewTextSize(R.id.widget_status_subtitle, android.util.TypedValue.COMPLEX_UNIT_SP, subtitleBase * scale("scale_status_subtitle"))
+        views.setTextViewTextSize(R.id.widget_region, android.util.TypedValue.COMPLEX_UNIT_SP, regionBase * scale("scale_region"))
+        views.setTextViewTextSize(R.id.widget_queue, android.util.TypedValue.COMPLEX_UNIT_SP, queueBase * scale("scale_queue"))
         val showUnpublishedMessage = tomorrow && data != null && !data.tomorrowPublished
         val showNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && !data.todayPublished && !data.isOffNow && data.todayIntervals.isEmpty()
         val showPlanNoOutagesMessage = !tomorrow && sourceId == "poweron" && data != null && data.todayPublished && !data.isOffNow && data.todayIntervals.isEmpty()
@@ -143,7 +147,9 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_special_message, specialText)
             views.setTextColor(R.id.widget_special_message, 0xFFFFFFFF.toInt())
         }
-        views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))\n        views.setFloat(R.id.widget_scroll_arrow, "setScaleX", scale("scale_scroll_arrow"))\n        views.setFloat(R.id.widget_scroll_arrow, "setScaleY", scale("scale_scroll_arrow"))
+        views.setTextViewTextSize(R.id.widget_more_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, totalCountBase * scale("scale_total_count"))
+        views.setFloat(R.id.widget_scroll_arrow, "setScaleX", scale("scale_scroll_arrow"))
+        views.setFloat(R.id.widget_scroll_arrow, "setScaleY", scale("scale_scroll_arrow"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
