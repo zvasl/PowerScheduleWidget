@@ -123,13 +123,26 @@ object ScheduleChangeNotification {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!manager.areNotificationsEnabled()) return false
 
-        val channelId = "schedule_changes"
+        // Android 8+ keeps sound behavior on the notification channel.
+        // Use a separate, permanently silent channel during the configured quiet hours.
+        val quietHours = NotificationSoundSettings.isQuietNow(context)
+        val channelId = if (quietHours) "schedule_changes_silent" else "schedule_changes"
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
                 channelId,
-                "Зміни графіка відключень",
+                if (quietHours) "Зміни графіка (тихі години)" else "Зміни графіка відключень",
                 NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "Сповіщення про зміни годин відключень для вашої черги" }
+            ).apply {
+                description = if (quietHours) {
+                    "Сповіщення надходять без звуку в задані тихі години"
+                } else {
+                    "Сповіщення про зміни годин відключень для вашої черги"
+                }
+                if (quietHours) {
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            }
             manager.createNotificationChannel(channel)
         }
 
