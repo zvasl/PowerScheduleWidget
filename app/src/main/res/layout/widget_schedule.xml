@@ -326,17 +326,23 @@
                 android:contentDescription="Оновити графік"
                 android:visibility="gone" />
         </FrameLayout>
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_weight="0"
-            android:maxWidth="110dp"
-            android:gravity="end"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:text="ⓘ Дані можуть змінюватися"
-            android:textColor="#FFFFFFFF"
-            android:textSize="8sp" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/widget_disclaimer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:paddingEnd="4dp"
+        android:gravity="end"
+        android:textAlignment="viewEnd"
+        android:singleLine="false"
+        android:breakStrategy="simple"
+        android:text="ⓘ Дані можуть змінюватися"
+        android:textColor="#FFFFFFFF"
+        android:textSize="8sp" />
+</LinearLayout>
+
+</FrameLayout>
     </LinearLayout>
 </LinearLayout>
 
