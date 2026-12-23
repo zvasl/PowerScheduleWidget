@@ -13,6 +13,7 @@ import android.net.Uri
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
+import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -372,7 +373,7 @@ class MainActivity : Activity() {
 
         content.addView(label("Голос", 13f, 0xFFB8BBC2.toInt()))
         val voiceSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос 1", "Чоловічий голос 2", "Лише сигнал"))
+            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос 1", "Чоловічий голос 2", "Лише сигнал", "Стандартний звук Android", "Без звуку"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
@@ -381,6 +382,8 @@ class MainActivity : Activity() {
             "male_1" -> 1
             "male_2" -> 2
             "signal" -> 3
+            "system" -> 4
+            "silent" -> 5
             else -> 0
         })
         var lastVoicePosition = voiceSpinner.selectedItemPosition
@@ -389,7 +392,8 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position == lastVoicePosition) return
                 lastVoicePosition = position
-                val voice = listOf("female", "male_1", "male_2", "signal")[position]
+                val voice = listOf("female", "male_1", "male_2", "signal", "system", "silent")[position]
+                if (voice == "system") NotificationSoundSettings.saveCurrentSystemSound(this@MainActivity)
                 prefs.edit().putString("notification_voice", voice).apply()
                 scheduleSoundPreview()
             }
@@ -488,6 +492,35 @@ class MainActivity : Activity() {
         if (volume <= 0) return
 
         val selected = NotificationSoundSettings.voice(this)
+        if (selected == "silent") return
+
+        fun playPreviewPlayer(player: MediaPlayer?) {
+            if (player == null) return
+            previewPlayer = player
+            val level = volume / 100f
+            player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
+            player.setVolume(level, level)
+            player.setOnCompletionListener {
+                runCatching { it.release() }
+                if (previewPlayer === it) previewPlayer = null
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                runCatching { mp.release() }
+                if (previewPlayer === mp) previewPlayer = null
+                true
+            }
+            runCatching { player.start() }.onFailure {
+                runCatching { player.release() }
+                if (previewPlayer === player) previewPlayer = null
+            }
+        }
+
+        if (selected == "system") {
+            val uri = NotificationSoundSettings.systemSoundUri(this) ?: return
+            playPreviewPlayer(runCatching { MediaPlayer.create(this, uri) }.getOrNull())
+            return
+        }
+
         val tone = runCatching {
             ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
         }.getOrNull() ?: return
@@ -505,23 +538,7 @@ class MainActivity : Activity() {
             }
             settingsHandler.postDelayed({
                 if (previewTone !== tone) return@postDelayed
-                val player = runCatching { MediaPlayer.create(this, soundRes) }.getOrNull() ?: return@postDelayed
-                previewPlayer = player
-                val level = volume / 100f
-                player.setVolume(level, level)
-                player.setOnCompletionListener {
-                    runCatching { it.release() }
-                    if (previewPlayer === it) previewPlayer = null
-                }
-                player.setOnErrorListener { mp, _, _ ->
-                    runCatching { mp.release() }
-                    if (previewPlayer === mp) previewPlayer = null
-                    true
-                }
-                runCatching { player.start() }.onFailure {
-                    runCatching { player.release() }
-                    if (previewPlayer === player) previewPlayer = null
-                }
+                playPreviewPlayer(runCatching { MediaPlayer.create(this, soundRes) }.getOrNull())
             }, 140)
         }, 120)
     }
