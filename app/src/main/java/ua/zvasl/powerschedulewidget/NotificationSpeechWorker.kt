@@ -3,6 +3,7 @@ package ua.zvasl.powerschedulewidget
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
+import android.media.RingtoneManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.delay
@@ -21,10 +22,44 @@ class NotificationSpeechWorker(
     override suspend fun doWork(): Result {
         if (NotificationSoundSettings.isQuietNow(applicationContext)) return Result.success()
 
+        val selected = NotificationSoundSettings.voice(applicationContext)
+        if (selected == "silent") return Result.success()
+
         val volume = NotificationSoundSettings.volume(applicationContext)
         if (volume <= 0) return Result.success()
 
-        val selected = NotificationSoundSettings.voice(applicationContext)
+        if (selected == "system") {
+            val uri = NotificationSoundSettings.systemSoundUri(applicationContext)
+                ?: return Result.success()
+            val player = runCatching {
+                MediaPlayer.create(applicationContext, uri)
+            }.getOrNull() ?: return Result.success()
+            val level = volume / 100f
+            player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
+            player.setVolume(level, level)
+            try {
+                suspendCancellableCoroutine { continuation ->
+                    player.setOnCompletionListener {
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                    player.setOnErrorListener { _, _, _ ->
+                        if (continuation.isActive) continuation.resume(Unit)
+                        true
+                    }
+                    continuation.invokeOnCancellation {
+                        runCatching { if (player.isPlaying) player.stop() }
+                        runCatching { player.release() }
+                    }
+                    runCatching { player.start() }.onFailure {
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                }
+            } finally {
+                runCatching { player.release() }
+            }
+            return Result.success()
+        }
+
         val tone = runCatching {
             ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
         }.getOrNull() ?: return Result.success()
