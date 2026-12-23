@@ -151,6 +151,7 @@ object WidgetUpdater {
         views.setFloat(R.id.widget_scroll_arrow, "setScaleX", scale("scale_scroll_arrow"))
         views.setFloat(R.id.widget_scroll_arrow, "setScaleY", scale("scale_scroll_arrow"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
+        views.setTextViewTextSize(R.id.widget_disclaimer, android.util.TypedValue.COMPLEX_UNIT_SP, (if (design2) { if (compact) 10f else 12f } else 8f) * scale("scale_disclaimer"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_icon, "setScaleX", scale("scale_refresh_icon"))
