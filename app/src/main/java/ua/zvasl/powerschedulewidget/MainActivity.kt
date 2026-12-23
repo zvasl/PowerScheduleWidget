@@ -407,7 +407,7 @@ class MainActivity : Activity() {
     private fun migrateScaleProfiles() {
         val prefs = SecureStore.prefs(this)
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status", "scale_status_icon",
-            "scale_intervals", "scale_region", "scale_queue", "scale_status_subtitle", "scale_no_outages", "scale_unpublished", "scale_total_count", "scale_scroll_arrow", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+            "scale_intervals", "scale_region", "scale_queue", "scale_status_subtitle", "scale_no_outages", "scale_unpublished", "scale_total_count", "scale_scroll_arrow", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon", "scale_disclaimer")
         val editor = prefs.edit()
         listOf("design1", "design2").forEach { design ->
             keys.forEach { key ->
@@ -480,6 +480,7 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_total_count", "Лічильник і підказка «Свайпни!»"),
             ScaleControl("${scalePrefix}_scale_scroll_arrow", "Стрілка прокручування"),
             ScaleControl("${scalePrefix}_scale_updated", "Час оновлення"),
+            ScaleControl("${scalePrefix}_scale_disclaimer", "Дані можуть змінюватися"),
             ScaleControl("${scalePrefix}_scale_refresh_button", "Кнопка оновлення"),
             ScaleControl("${scalePrefix}_scale_refresh_icon", "Іконка оновлення"),
             ScaleControl("${scalePrefix}_scale_settings_icon", "Іконка налаштувань")
