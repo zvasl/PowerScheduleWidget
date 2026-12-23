@@ -61,7 +61,7 @@ object WidgetUpdater {
         val design = scalePrefs.getString("widget_design", "design1") ?: "design1"
         val design2 = design == "design2"
         val sourceId = data?.sourceId ?: ScheduleRepository.source(context)
-        val scalePrefix = "${sourceId}_${design}"
+        val scalePrefix = design
         val compact = minWidthDp in 1 until 260
         val widgetLayout = when {
             design2 && compact -> R.layout.widget_schedule_compact_design2
