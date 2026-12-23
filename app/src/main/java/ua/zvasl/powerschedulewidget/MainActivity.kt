@@ -10,6 +10,10 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -18,6 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.util.concurrent.Executors
+import java.util.Locale
 
 class MainActivity : Activity() {
     private data class RegionOption(val title: String, val slug: String) {
@@ -50,6 +55,10 @@ class MainActivity : Activity() {
     private var settingsReady = false
     private val settingsHandler = Handler(Looper.getMainLooper())
     private var pendingSettingsSave: Runnable? = null
+    private var notificationTts: TextToSpeech? = null
+    private var notificationTtsReady = false
+    private var previewTone: ToneGenerator? = null
+    private var pendingSoundPreview: Runnable? = null
 
     private val regions = listOf(
         RegionOption("Вінницька область", "vinnytsia"),
@@ -84,6 +93,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = SecureStore.prefs(this)
+        notificationTts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                notificationTtsReady = true
+                applySelectedNotificationVoice()
+            }
+        }
         migrateScaleProfiles()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -235,6 +250,7 @@ class MainActivity : Activity() {
         }
         content.addView(notificationSettingsButton)
 
+        addNotificationSoundSettings(content)
         addDesignSettings(content)
 
         lapkaPanel.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
@@ -341,6 +357,168 @@ class MainActivity : Activity() {
             .setPositiveButton("ОК") { _, _ -> finish() }
             .setCancelable(false)
             .show()
+    }
+
+    /**
+     * One shared sound profile for both widget designs.
+     * The preview is played as the user changes voice or volume; no test button is needed.
+     */
+    private fun addNotificationSoundSettings(content: LinearLayout) {
+        val prefs = SecureStore.prefs(this)
+        content.addView(label("Звук сповіщень", 18f, Color.WHITE).apply {
+            setPadding(0, dp(18), 0, dp(4))
+        })
+        content.addView(label("Ці параметри спільні для Design1 і Design2.", 12f, 0xFFB8BBC2.toInt()))
+
+        content.addView(label("Голос", 13f, 0xFFB8BBC2.toInt()))
+        val voiceSpinner = Spinner(this).apply {
+            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос", "Лише сигнал"))
+            background = fieldBackground()
+            minimumHeight = dp(54)
+        }
+        content.addView(voiceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        voiceSpinner.setSelection(when (NotificationSoundSettings.voice(this)) {
+            "male" -> 1
+            "signal" -> 2
+            else -> 0
+        })
+        voiceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val voice = listOf("female", "male", "signal")[position]
+                prefs.edit().putString("notification_voice", voice).apply()
+                applySelectedNotificationVoice()
+                scheduleSoundPreview()
+            }
+        }
+
+        val volumeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Гучність", 13f, 0xFFB8BBC2.toInt()), LinearLayout.LayoutParams(0, dp(32), 1f))
+            addView(label("${NotificationSoundSettings.volume(this@MainActivity)}%", 13f, 0xFFFFD166.toInt()).also {
+                it.tag = "notification_volume_label"
+            }, LinearLayout.LayoutParams(dp(52), dp(32)))
+        }
+        content.addView(volumeRow)
+        val volumeSeek = SeekBar(this).apply {
+            max = 100
+            progress = NotificationSoundSettings.volume(this@MainActivity)
+            contentDescription = "Гучність голосового сповіщення"
+        }
+        content.addView(volumeSeek, LinearLayout.LayoutParams(-1, dp(34)))
+        volumeSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                volumeRow.findViewWithTag<TextView>("notification_volume_label")?.text = "${progress}%"
+                if (fromUser) {
+                    prefs.edit().putInt("notification_volume", progress).apply()
+                    scheduleSoundPreview()
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+        content.addView(label("Під час зміни гучності звук автоматично відтворюється для перевірки.", 12f, 0xFF9EA3AD.toInt()))
+
+        content.addView(label("Тихі години", 16f, Color.WHITE).apply {
+            setPadding(0, dp(12), 0, dp(2))
+        })
+        val quietSwitch = Switch(this).apply {
+            text = "Не відтворювати звуки в заданий час"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            isChecked = prefs.getBoolean("sound_quiet_enabled", false)
+        }
+        content.addView(quietSwitch)
+        val quietTimes = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val startButton = Button(this)
+        val endButton = Button(this)
+        fun savedTime(key: String, fallback: String): String = prefs.getString(key, fallback) ?: fallback
+        fun refreshQuietControls() {
+            startButton.text = "З: ${savedTime("sound_quiet_start", NotificationSoundSettings.DEFAULT_START)}"
+            endButton.text = "До: ${savedTime("sound_quiet_end", NotificationSoundSettings.DEFAULT_END)}"
+            quietTimes.visibility = if (quietSwitch.isChecked) View.VISIBLE else View.GONE
+        }
+        fun chooseTime(key: String, fallback: String) {
+            val parts = savedTime(key, fallback).split(":")
+            val hour = parts.getOrNull(0)?.toIntOrNull() ?: 22
+            val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            android.app.TimePickerDialog(this, { _, h, m ->
+                val value = "%02d:%02d".format(h, m)
+                prefs.edit().putString(key, value).apply()
+                refreshQuietControls()
+            }, hour, minute, true).show()
+        }
+        startButton.setOnClickListener { chooseTime("sound_quiet_start", NotificationSoundSettings.DEFAULT_START) }
+        endButton.setOnClickListener { chooseTime("sound_quiet_end", NotificationSoundSettings.DEFAULT_END) }
+        quietTimes.addView(startButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        quietTimes.addView(endButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        content.addView(quietTimes)
+        quietSwitch.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("sound_quiet_enabled", enabled).apply()
+            refreshQuietControls()
+        }
+        refreshQuietControls()
+        content.addView(label("Наприклад, 22:00–08:00. У цей час сповіщення залишаються, але без звуку.", 12f, 0xFF9EA3AD.toInt()))
+    }
+
+    private fun applySelectedNotificationVoice() {
+        val tts = notificationTts ?: return
+        if (!notificationTtsReady) return
+        val selected = NotificationSoundSettings.voice(this)
+        val language = Locale.forLanguageTag("uk-UA")
+        val matching = tts.voices.orEmpty().filter { it.locale.language == "uk" }
+        val keywords = if (selected == "male") {
+            listOf("male", "man", "masculine", "чолов")
+        } else {
+            listOf("female", "woman", "feminine", "жін")
+        }
+        val genderVoice = matching.firstOrNull { voice ->
+            val name = voice.name.lowercase(Locale.ROOT)
+            keywords.any { name.contains(it) }
+        }
+        if (genderVoice != null) {
+            tts.voice = genderVoice
+        } else {
+            tts.language = language
+            // Fallback for engines that do not expose gender-labelled Ukrainian voices.
+            tts.setPitch(if (selected == "male") 0.88f else 1.16f)
+        }
+    }
+
+    private fun scheduleSoundPreview() {
+        pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
+        val task = Runnable { previewNotificationSound() }
+        pendingSoundPreview = task
+        settingsHandler.postDelayed(task, 280)
+    }
+
+    private fun previewNotificationSound() {
+        val volume = NotificationSoundSettings.volume(this)
+        val selected = NotificationSoundSettings.voice(this)
+        notificationTts?.stop()
+        previewTone?.release()
+        previewTone = null
+        if (volume > 0) {
+            previewTone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
+            previewTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+        }
+        if (selected == "signal" || !notificationTtsReady || volume == 0) return
+        settingsHandler.postDelayed({
+            applySelectedNotificationVoice()
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume / 100f)
+            }
+            notificationTts?.speak(
+                "Увага! Відбулись зміни в графіку відключень електроенергії.",
+                TextToSpeech.QUEUE_FLUSH,
+                params,
+                "schedule_change_preview"
+            )
+        }, 230)
     }
 
     private fun updateQueueSelectionVisibility() {
@@ -741,6 +919,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
+        notificationTts?.stop()
+        notificationTts?.shutdown()
+        previewTone?.release()
         executor.shutdown()
         super.onDestroy()
     }
