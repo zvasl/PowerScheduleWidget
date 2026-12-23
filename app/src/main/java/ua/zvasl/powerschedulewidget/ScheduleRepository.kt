@@ -43,7 +43,7 @@ object ScheduleRepository {
         "3.2" -> PowerOnProfile("1032", "42036", "45")
         "4.1" -> PowerOnProfile("1032", "47891", "23")
         "4.2" -> PowerOnProfile("20991", "32883", "4")
-        "5.1" -> PowerOnProfile("22014", "40171", "2")
+        "5.1" -> PowerOnProfile("21973", "39702", "20")
         "5.2" -> PowerOnProfile("21973", "39702", "20")
         "6.1" -> PowerOnProfile("22097", "41450", "5")
         "6.2" -> PowerOnProfile("514", "31361", "11")
@@ -118,7 +118,8 @@ object ScheduleRepository {
         val query = "before=${enc(before.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
             "&after=${enc(after.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))}" +
             "&group%5B%5D=${enc(group)}&time=$cityId$streetId$house"
-        val debug = Base64.encodeToString("$cityId/$streetId".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        // PowerOn expects the debug key to include the house number as well as city and street IDs.
+        val debug = Base64.encodeToString("$cityId/$streetId/$house".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val connection = (URL("$POWERON_BASE?$query").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"; connectTimeout = 15000; readTimeout = 15000
             setRequestProperty("Accept", "application/ld+json, application/json, text/plain, */*")
