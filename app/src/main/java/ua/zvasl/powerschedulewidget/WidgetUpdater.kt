@@ -101,6 +101,7 @@ object WidgetUpdater {
         val queueBase = if (design2) { if (compact) 10f else 12f } else 9f
         val intervalsBase = if (design2) { if (compact) 12f else 15f } else 9f
         val updatedBase = if (design2) { if (compact) 10f else 12f } else 8f
+        val disclaimerBase = if (design2) { if (compact) 10f else 12f } else 8f
         val totalCountBase = if (design2) { if (compact) 10f else 11f } else 12f
         val pillBase = if (design2) { if (compact) 15f else 18f } else 13f
         val activeTabDrawable = if (design2) R.drawable.widget_tab_active_design2 else R.drawable.widget_tab_active
@@ -151,6 +152,7 @@ object WidgetUpdater {
         views.setFloat(R.id.widget_scroll_arrow, "setScaleX", scale("scale_scroll_arrow"))
         views.setFloat(R.id.widget_scroll_arrow, "setScaleY", scale("scale_scroll_arrow"))
         views.setTextViewTextSize(R.id.widget_updated, android.util.TypedValue.COMPLEX_UNIT_SP, updatedBase * scale("scale_updated"))
+        views.setTextViewTextSize(R.id.widget_disclaimer, android.util.TypedValue.COMPLEX_UNIT_SP, disclaimerBase * scale("scale_disclaimer"))
         views.setFloat(R.id.widget_refresh_button, "setScaleX", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_button, "setScaleY", scale("scale_refresh_button"))
         views.setFloat(R.id.widget_refresh_icon, "setScaleX", scale("scale_refresh_icon"))
