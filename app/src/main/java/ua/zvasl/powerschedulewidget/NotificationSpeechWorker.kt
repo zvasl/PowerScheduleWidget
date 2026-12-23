@@ -20,6 +20,7 @@ class NotificationSpeechWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (!SecureStore.prefs(applicationContext).getBoolean("sound_notifications_enabled", true)) return Result.success()
         if (NotificationSoundSettings.isQuietNow(applicationContext)) return Result.success()
 
         val selected = NotificationSoundSettings.voice(applicationContext)
