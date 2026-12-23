@@ -498,7 +498,6 @@ class MainActivity : Activity() {
             if (player == null) return
             previewPlayer = player
             val level = volume / 100f
-            player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
             player.setVolume(level, level)
             player.setOnCompletionListener {
                 runCatching { it.release() }
@@ -517,7 +516,7 @@ class MainActivity : Activity() {
 
         if (selected == "system") {
             val uri = NotificationSoundSettings.systemSoundUri(this) ?: return
-            playPreviewPlayer(runCatching { MediaPlayer.create(this, uri) }.getOrNull())
+            playPreviewPlayer(runCatching { NotificationAudioPlayback.fromUri(this, uri) }.getOrNull())
             return
         }
 
@@ -538,7 +537,7 @@ class MainActivity : Activity() {
             }
             settingsHandler.postDelayed({
                 if (previewTone !== tone) return@postDelayed
-                playPreviewPlayer(runCatching { MediaPlayer.create(this, soundRes) }.getOrNull())
+                playPreviewPlayer(runCatching { NotificationAudioPlayback.fromRaw(this, soundRes) }.getOrNull())
             }, 140)
         }, 120)
     }
