@@ -366,35 +366,42 @@ class MainActivity : Activity() {
      */
     private fun addNotificationSoundSettings(content: LinearLayout) {
         val prefs = SecureStore.prefs(this)
-        content.addView(label("Звук сповіщень", 18f, Color.WHITE).apply {
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(18), 0, dp(4))
-        })
+        }
+        heading.addView(label("Звукові сповіщення", 18f, Color.WHITE), LinearLayout.LayoutParams(0, dp(48), 1f))
+        val enabledSwitch = Switch(this).apply {
+            contentDescription = "Звукові сповіщення"
+            isChecked = prefs.getBoolean("sound_notifications_enabled", true)
+        }
+        heading.addView(enabledSwitch)
+        content.addView(heading)
         content.addView(label("Ці параметри спільні для Design1 і Design2.", 12f, 0xFFB8BBC2.toInt()))
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(controls)
 
-        content.addView(label("Голос", 13f, 0xFFB8BBC2.toInt()))
-        val voiceSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос 1", "Чоловічий голос 2", "Лише сигнал", "Стандартний звук Android", "Без звуку"))
+        if (NotificationSoundSettings.voice(this) == "silent") {
+            prefs.edit().putString("notification_voice", "female").apply()
+        }
+        controls.addView(label("Голос", 13f, 0xFFB8BBC2.toInt()))
+        val voices = listOf("female", "male_1", "male_2", "signal", "system")
+        val spinner = Spinner(this).apply {
+            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос 1", "Чоловічий голос 2", "Лише сигнал", "Стандартний звук Android"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
-        content.addView(voiceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
-        voiceSpinner.setSelection(when (NotificationSoundSettings.voice(this)) {
-            "male_1" -> 1
-            "male_2" -> 2
-            "signal" -> 3
-            "system" -> 4
-            "silent" -> 5
-            else -> 0
-        })
-        var lastVoicePosition = voiceSpinner.selectedItemPosition
-        voiceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+        controls.addView(spinner, LinearLayout.LayoutParams(-1, dp(56)))
+        spinner.setSelection(voices.indexOf(NotificationSoundSettings.voice(this)).coerceAtLeast(0))
+        var lastPosition = spinner.selectedItemPosition
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (position == lastVoicePosition) return
-                lastVoicePosition = position
-                val voice = listOf("female", "male_1", "male_2", "signal", "system", "silent")[position]
-                if (voice == "system") NotificationSoundSettings.saveCurrentSystemSound(this@MainActivity)
-                prefs.edit().putString("notification_voice", voice).apply()
+                if (position == lastPosition) return
+                lastPosition = position
+                if (voices[position] == "system") NotificationSoundSettings.saveCurrentSystemSound(this@MainActivity)
+                prefs.edit().putString("notification_voice", voices[position]).apply()
                 scheduleSoundPreview()
             }
         }
@@ -407,14 +414,14 @@ class MainActivity : Activity() {
                 it.tag = "notification_volume_label"
             }, LinearLayout.LayoutParams(dp(52), dp(32)))
         }
-        content.addView(volumeRow)
-        val volumeSeek = SeekBar(this).apply {
+        controls.addView(volumeRow)
+        val volume = SeekBar(this).apply {
             max = 100
             progress = NotificationSoundSettings.volume(this@MainActivity)
             contentDescription = "Гучність голосового сповіщення"
         }
-        content.addView(volumeSeek, LinearLayout.LayoutParams(-1, dp(34)))
-        volumeSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        controls.addView(volume, LinearLayout.LayoutParams(-1, dp(34)))
+        volume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 volumeRow.findViewWithTag<TextView>("notification_volume_label")?.text = "${progress}%"
                 if (fromUser) {
@@ -425,51 +432,59 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
-        content.addView(label("Під час зміни гучності звук автоматично відтворюється для перевірки.", 12f, 0xFF9EA3AD.toInt()))
-
-        content.addView(label("Тихі години", 16f, Color.WHITE).apply {
-            setPadding(0, dp(12), 0, dp(2))
-        })
+        controls.addView(label("Під час зміни гучності звук автоматично відтворюється для перевірки.", 12f, 0xFF9EA3AD.toInt()))
+        controls.addView(label("Тихі години", 16f, Color.WHITE).apply { setPadding(0, dp(12), 0, dp(2)) })
         val quietSwitch = Switch(this).apply {
             text = "Не відтворювати звуки в заданий час"
             setTextColor(Color.WHITE)
             textSize = 14f
             isChecked = prefs.getBoolean("sound_quiet_enabled", false)
         }
-        content.addView(quietSwitch)
-        val quietTimes = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        controls.addView(quietSwitch)
+        val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val start = Button(this)
+        val end = Button(this)
+        fun saved(key: String, fallback: String) = prefs.getString(key, fallback) ?: fallback
+        fun refreshTimes() {
+            start.text = "З: ${saved("sound_quiet_start", NotificationSoundSettings.DEFAULT_START)}"
+            end.text = "До: ${saved("sound_quiet_end", NotificationSoundSettings.DEFAULT_END)}"
+            times.visibility = if (quietSwitch.isChecked) View.VISIBLE else View.GONE
         }
-        val startButton = Button(this)
-        val endButton = Button(this)
-        fun savedTime(key: String, fallback: String): String = prefs.getString(key, fallback) ?: fallback
-        fun refreshQuietControls() {
-            startButton.text = "З: ${savedTime("sound_quiet_start", NotificationSoundSettings.DEFAULT_START)}"
-            endButton.text = "До: ${savedTime("sound_quiet_end", NotificationSoundSettings.DEFAULT_END)}"
-            quietTimes.visibility = if (quietSwitch.isChecked) View.VISIBLE else View.GONE
-        }
-        fun chooseTime(key: String, fallback: String) {
-            val parts = savedTime(key, fallback).split(":")
-            val hour = parts.getOrNull(0)?.toIntOrNull() ?: 22
-            val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        fun choose(key: String, fallback: String) {
+            val parts = saved(key, fallback).split(":")
             android.app.TimePickerDialog(this, { _, h, m ->
-                val value = "%02d:%02d".format(h, m)
-                prefs.edit().putString(key, value).apply()
-                refreshQuietControls()
-            }, hour, minute, true).show()
+                prefs.edit().putString(key, "%02d:%02d".format(h, m)).apply()
+                refreshTimes()
+            }, parts.getOrNull(0)?.toIntOrNull() ?: 22, parts.getOrNull(1)?.toIntOrNull() ?: 0, true).show()
         }
-        startButton.setOnClickListener { chooseTime("sound_quiet_start", NotificationSoundSettings.DEFAULT_START) }
-        endButton.setOnClickListener { chooseTime("sound_quiet_end", NotificationSoundSettings.DEFAULT_END) }
-        quietTimes.addView(startButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        quietTimes.addView(endButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        content.addView(quietTimes)
-        quietSwitch.setOnCheckedChangeListener { _, enabled ->
-            prefs.edit().putBoolean("sound_quiet_enabled", enabled).apply()
-            refreshQuietControls()
+        start.setOnClickListener { choose("sound_quiet_start", NotificationSoundSettings.DEFAULT_START) }
+        end.setOnClickListener { choose("sound_quiet_end", NotificationSoundSettings.DEFAULT_END) }
+        times.addView(start, LinearLayout.LayoutParams(0, dp(48), 1f))
+        times.addView(end, LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(times)
+        quietSwitch.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("sound_quiet_enabled", checked).apply()
+            refreshTimes()
         }
-        refreshQuietControls()
-        content.addView(label("Наприклад, 22:00–08:00. У цей час сповіщення залишаються, але без звуку.", 12f, 0xFF9EA3AD.toInt()))
+        refreshTimes()
+        controls.addView(label("Наприклад, 22:00–08:00. У цей час сповіщення залишаються, але без звуку.", 12f, 0xFF9EA3AD.toInt()))
+
+        enabledSwitch.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("sound_notifications_enabled", enabled).apply()
+            controls.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (!enabled) {
+                pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
+                pendingSoundPreview = null
+                previewPlayer?.let { player ->
+                    runCatching { if (player.isPlaying) player.stop() }
+                    runCatching { player.release() }
+                }
+                previewPlayer = null
+                previewTone?.let { tone -> runCatching { tone.stopTone() }; runCatching { tone.release() } }
+                previewTone = null
+            }
+        }
+        controls.visibility = if (enabledSwitch.isChecked) View.VISIBLE else View.GONE
     }
 
     private fun scheduleSoundPreview() {
