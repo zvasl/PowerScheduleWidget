@@ -158,6 +158,11 @@ class MainActivity : Activity() {
             text = "Відкрити офіційний графік ↗"
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://poweron.toe.com.ua/"))) }
         })
+        content.addView(Button(this).apply {
+            text = "Журнал оновлень · переглянути й копіювати"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@MainActivity, UpdateHistoryActivity::class.java)) }
+        })
 
         content.addView(label("Налаштування", 21f, Color.WHITE).apply { setPadding(0, 24, 0, 8) })
         if (testMode) {
@@ -976,6 +981,7 @@ class MainActivity : Activity() {
             try {
                 val data = ScheduleRepository.fetch(this)
                 if (!ScheduleRepository.isCurrentData(this, data)) return@execute
+                UpdateHistory.record(this, false, true, "Дані графіка успішно отримано")
                 runOnUiThread {
                     if (!ScheduleRepository.isCurrentData(this, data)) return@runOnUiThread
                     currentData = data
@@ -985,6 +991,7 @@ class MainActivity : Activity() {
             } catch (e: StaleScheduleRequestException) {
                 // Налаштування змінилися під час запиту: застарілу відповідь ігноруємо.
             } catch (e: Exception) {
+                UpdateHistory.record(this, false, false, UpdateHistory.errorText(e))
                 runOnUiThread {
                     val cached = ScheduleRepository.cached(this)
                     if (cached != null) {
