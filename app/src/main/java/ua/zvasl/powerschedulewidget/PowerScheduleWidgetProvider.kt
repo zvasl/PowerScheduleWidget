@@ -224,7 +224,10 @@ class ScheduleRefreshWorker(
                 if (inputData.getBoolean("automatic_update", false)) {
                     scheduleNextFiveMinuteRefresh(context)
                 }
-                if (retryNeeded) Result.retry() else Result.success()
+                // A failed automatic attempt must not terminate the five-minute chain.
+                // Keep the last cached schedule visible and let the next scheduled attempt retry.
+                if (retryNeeded && !inputData.getBoolean("automatic_update", false)) Result.retry()
+                else Result.success()
             } else {
                 val previous = ScheduleRepository.cached(context, design = design)
                 val data = ScheduleRepository.fetch(context, design = design)
@@ -246,15 +249,25 @@ class ScheduleRefreshWorker(
                 }
             }
         } catch (_: StaleScheduleRequestException) {
+            if (inputData.getBoolean("automatic_update", false)) {
+                scheduleNextFiveMinuteRefresh(context)
+            }
             Result.success()
         } catch (e: Exception) {
+            val detail = (e.message ?: e.javaClass.simpleName).take(180)
             val cached = ScheduleRepository.cached(context)
             if (cached != null) {
-                WidgetUpdater.render(context, cached, e.message ?: e.javaClass.simpleName)
+                WidgetUpdater.render(context, cached, detail)
             } else {
-                WidgetUpdater.render(context, null, e.message ?: "Не вдалося оновити графік")
+                WidgetUpdater.render(context, null, detail.ifBlank { "Не вдалося оновити графік" })
             }
-            Result.retry()
+            if (inputData.getBoolean("automatic_update", false)) {
+                // Schedule the next attempt even when the API/network request fails.
+                scheduleNextFiveMinuteRefresh(context)
+                Result.success()
+            } else {
+                Result.retry()
+            }
         }
     }
 
