@@ -216,7 +216,7 @@ class ScheduleRefreshWorker(
                         if (ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             val cached = ScheduleRepository.cached(context, queue, design)
-                            WidgetUpdater.renderOne(context, manager, id, cached, "Не вдалося оновити графік")
+                            WidgetUpdater.renderOne(context, manager, id, cached, "${it.message ?: it.javaClass.simpleName}")
                         }
                         retryNeeded = true
                     }
@@ -250,7 +250,7 @@ class ScheduleRefreshWorker(
         } catch (e: Exception) {
             val cached = ScheduleRepository.cached(context)
             if (cached != null) {
-                WidgetUpdater.render(context, cached)
+                WidgetUpdater.render(context, cached, e.message ?: e.javaClass.simpleName)
             } else {
                 WidgetUpdater.render(context, null, e.message ?: "Не вдалося оновити графік")
             }
