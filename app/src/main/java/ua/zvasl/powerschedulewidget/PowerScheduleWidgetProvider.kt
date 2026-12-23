@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.work.workDataOf
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
@@ -126,7 +128,7 @@ object ScheduleChangeNotification {
         // Android 8+ keeps sound behavior on the notification channel.
         // Use a separate, permanently silent channel during the configured quiet hours.
         val quietHours = NotificationSoundSettings.isQuietNow(context)
-        val channelId = if (quietHours) "schedule_changes_silent" else "schedule_changes"
+        val channelId = if (quietHours) "schedule_changes_silent_v2" else "schedule_changes_custom_v2"
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
                 channelId,
@@ -138,10 +140,10 @@ object ScheduleChangeNotification {
                 } else {
                     "Сповіщення про зміни годин відключень для вашої черги"
                 }
-                if (quietHours) {
-                    setSound(null, null)
-                    enableVibration(false)
-                }
+                // Playback is handled by NotificationSpeechWorker so the app can
+                // honor its own voice choice and volume. Never play Android's default tone.
+                setSound(null, null)
+                enableVibration(false)
             }
             manager.createNotificationChannel(channel)
         }
@@ -164,6 +166,16 @@ object ScheduleChangeNotification {
             .setContentIntent(contentIntent)
             .build()
         manager.notify(notificationId, notification)
+        if (!quietHours) {
+            val playback = OneTimeWorkRequestBuilder<NotificationSpeechWorker>()
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "schedule_change_audio_$notificationId",
+                ExistingWorkPolicy.REPLACE,
+                playback
+            )
+        }
         return true
     }
 }
