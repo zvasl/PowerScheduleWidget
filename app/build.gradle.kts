@@ -21,7 +21,8 @@ android {
     // 0.9.19: temporarily always show the swipe hint to verify its placement.
     // 0.9.22: align the swipe hint start with the outage-hours column.
     // 0.9.23: add a little more space between the swipe hint and the vertical divider.
-    // 0.10.8: add shared notification voice/volume preview and configurable quiet hours.\n    // 0.9.25: match swipe hint font size to date and add a red vertical marker.
+    // 0.10.8: add shared notification voice/volume preview and configurable quiet hours.
+    // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
