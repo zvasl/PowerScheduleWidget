@@ -132,8 +132,21 @@ object ScheduleRepository {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("PowerOn: помилка API HTTP $code")
-            val members = JSONObject(body).optJSONArray("hydra:member")
-                ?: throw IllegalStateException("PowerOn повернув невідомий формат графіка.")
+            val root = try {
+                JSONObject(body)
+            } catch (e: Exception) {
+                throw IllegalStateException("PowerOn повернув не JSON: ${body.take(180).replace("\\n", " ")}")
+            }
+            // PowerOn повертає hydra:member=null, коли графік ще не опубліковано.
+            // Це штатна відсутність даних, а не помилка формату.
+            val memberValue = root.opt("hydra:member")
+            val members = when (memberValue) {
+                null, org.json.JSONObject.NULL -> org.json.JSONArray()
+                is org.json.JSONArray -> memberValue
+                else -> throw IllegalStateException(
+                    "PowerOn: неочікуваний тип hydra:member (${memberValue.javaClass.simpleName})."
+                )
+            }
             val today = now.toLocalDate()
             val tomorrow = today.plusDays(1)
             var todayTimes: JSONObject? = null
