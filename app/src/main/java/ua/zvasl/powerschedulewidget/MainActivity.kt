@@ -500,8 +500,8 @@ class MainActivity : Activity() {
             globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
         }
         val globalSeek = SeekBar(this).apply {
-            max = 125
-            progress = prefs.getInt("${scalePrefix}_scale_all", 100).coerceIn(25, 150) - 25
+            max = 175
+            progress = prefs.getInt("${scalePrefix}_scale_all", 100).coerceIn(25, 200) - 25
             contentDescription = "Загальний масштаб"
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -531,8 +531,8 @@ class MainActivity : Activity() {
             val valueLabel = label("${prefs.getInt(control.key, 100)}%", 12f, 0xFFFFD166.toInt())
             content.addView(valueLabel)
             val seek = SeekBar(this).apply {
-                max = 125
-                progress = prefs.getInt(control.key, 100).coerceIn(25, 150) - 25
+                max = 175
+                progress = prefs.getInt(control.key, 100).coerceIn(25, 200) - 25
                 contentDescription = control.title
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
