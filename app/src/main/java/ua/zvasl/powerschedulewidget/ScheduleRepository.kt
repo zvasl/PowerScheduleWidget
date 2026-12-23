@@ -185,7 +185,9 @@ object ScheduleRepository {
         val active = source(context, design)
         val queueId = queueOverride ?: if (active == "lapka") prefs.getString("queue_id", "3.1") ?: "3.1"
             else prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
+        val legacyQueueCache = if (active == "poweron") "schedule_cache_poweron_$queueId" else "schedule_cache_lapka_$queueId"
         val raw = (prefs.getString(cacheKey(design, active, queueId), null)
+            ?: prefs.getString(legacyQueueCache, null)
             ?: if (design == activeDesign(context)) {
                 if (active == "lapka") prefs.getString("schedule_cache", null)
                 else if (queueId == "3.1") prefs.getString("schedule_cache_poweron", null) else null
