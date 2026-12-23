@@ -411,11 +411,14 @@ class MainActivity : Activity() {
         val editor = prefs.edit()
         listOf("design1", "design2").forEach { design ->
             keys.forEach { key ->
-                val target = "lapka_${design}_$key"
+                val target = "${design}_$key"
                 if (!prefs.contains(target)) {
-                    val oldDesignKey = "${design}_$key"
+                    // Reuse the former Lapka profile first, then PowerOn, to preserve
+                    // existing values while making each design common to both sources.
                     val value = when {
-                        prefs.contains(oldDesignKey) -> prefs.getInt(oldDesignKey, 100)
+                        prefs.contains("lapka_${design}_$key") -> prefs.getInt("lapka_${design}_$key", 100)
+                        prefs.contains("poweron_${design}_$key") -> prefs.getInt("poweron_${design}_$key", 100)
+                        prefs.contains("${design}_$key") -> prefs.getInt("${design}_$key", 100)
                         design == "design1" && prefs.contains(key) -> prefs.getInt(key, 100)
                         else -> 100
                     }
@@ -457,12 +460,11 @@ class MainActivity : Activity() {
     private fun renderScaleSettings() {
         if (!::scaleSettingsContainer.isInitialized) return
         scaleSettingsContainer.removeAllViews()
-        val sourceId = if (::sourceSpinner.isInitialized && sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
-        addScaleSettings(scaleSettingsContainer, scaleDesign, sourceId)
+        addScaleSettings(scaleSettingsContainer, scaleDesign)
     }
 
-    private fun addScaleSettings(content: LinearLayout, design: String, sourceId: String) {
-        val scalePrefix = "${sourceId}_${design}"
+    private fun addScaleSettings(content: LinearLayout, design: String) {
+        val scalePrefix = design
         val prefs = SecureStore.prefs(this)
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
