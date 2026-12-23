@@ -270,6 +270,11 @@ class MainActivity : Activity() {
             setOnClickListener { saveSettings() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
 
+        content.addView(Button(this).apply {
+            text = "Резервна копія налаштувань"
+            setOnClickListener { startActivity(Intent(this@MainActivity, SettingsBackupActivity::class.java)) }
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+
         // Show the installed app version at the bottom and leave room for Android navigation.
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "невідома"
         content.addView(label("Версія програми: $appVersion", 12f, 0xFF9EA3AD.toInt()).apply {
