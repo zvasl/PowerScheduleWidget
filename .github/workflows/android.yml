@@ -1,4 +1,4 @@
-name: Android APK - PowerScheduleWidget 0.10.10 (voice playback fix)
+name: Android APK - PowerScheduleWidget 0.10.11 (update versionCode 106)
 # Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
 
 on:
