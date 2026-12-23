@@ -11,8 +11,9 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.media.ToneGenerator
-import android.speech.tts.TextToSpeech
+import android.media.RingtoneManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -54,11 +55,9 @@ class MainActivity : Activity() {
     private var settingsReady = false
     private val settingsHandler = Handler(Looper.getMainLooper())
     private var pendingSettingsSave: Runnable? = null
-    private var notificationTts: TextToSpeech? = null
-    private var notificationTtsReady = false
     private var previewTone: ToneGenerator? = null
+    private var previewPlayer: MediaPlayer? = null
     private var pendingSoundPreview: Runnable? = null
-    private var soundPreviewRequested = false
 
     private val regions = listOf(
         RegionOption("Вінницька область", "vinnytsia"),
@@ -93,13 +92,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = SecureStore.prefs(this)
-        notificationTts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                notificationTtsReady = true
-                applySelectedNotificationVoice()
-                if (soundPreviewRequested) scheduleSoundPreview()
-            }
-        }
         migrateScaleProfiles()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -381,14 +373,17 @@ class MainActivity : Activity() {
 
         content.addView(label("Голос", 13f, 0xFFB8BBC2.toInt()))
         val voiceSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос", "Лише сигнал"))
+            adapter = spinnerAdapter(listOf("Жіночий голос", "Чоловічий голос 1", "Чоловічий голос 2", "Лише сигнал", "Стандартний звук Android", "Без звуку"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
         content.addView(voiceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
         voiceSpinner.setSelection(when (NotificationSoundSettings.voice(this)) {
-            "male" -> 1
-            "signal" -> 2
+            "male_1" -> 1
+            "male_2" -> 2
+            "signal" -> 3
+            "system" -> 4
+            "silent" -> 5
             else -> 0
         })
         var lastVoicePosition = voiceSpinner.selectedItemPosition
@@ -397,9 +392,9 @@ class MainActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position == lastVoicePosition) return
                 lastVoicePosition = position
-                val voice = listOf("female", "male", "signal")[position]
+                val voice = listOf("female", "male_1", "male_2", "signal", "system", "silent")[position]
+                if (voice == "system") NotificationSoundSettings.saveCurrentSystemSound(this@MainActivity)
                 prefs.edit().putString("notification_voice", voice).apply()
-                applySelectedNotificationVoice()
                 scheduleSoundPreview()
             }
         }
@@ -477,66 +472,75 @@ class MainActivity : Activity() {
         content.addView(label("Наприклад, 22:00–08:00. У цей час сповіщення залишаються, але без звуку.", 12f, 0xFF9EA3AD.toInt()))
     }
 
-    private fun applySelectedNotificationVoice() {
-        val tts = notificationTts ?: return
-        if (!notificationTtsReady) return
-        val selected = NotificationSoundSettings.voice(this)
-        val language = Locale.forLanguageTag("uk-UA")
-        val matching = tts.voices.orEmpty().filter { it.locale.language == "uk" }
-        val keywords = if (selected == "male") {
-            listOf("male", "man", "masculine", "чолов")
-        } else {
-            listOf("female", "woman", "feminine", "жін")
-        }
-        val genderVoice = matching.firstOrNull { voice ->
-            val name = voice.name.lowercase(Locale.ROOT)
-            keywords.any { name.contains(it) }
-        }
-        if (genderVoice != null) {
-            tts.voice = genderVoice
-        } else {
-            tts.language = language
-            // Fallback for engines that do not expose gender-labelled Ukrainian voices.
-            tts.setPitch(if (selected == "male") 0.88f else 1.16f)
-        }
-    }
-
     private fun scheduleSoundPreview() {
-        soundPreviewRequested = true
         pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
         val task = Runnable { previewNotificationSound() }
         pendingSoundPreview = task
-        settingsHandler.postDelayed(task, 280)
+        settingsHandler.postDelayed(task, 180)
     }
 
     private fun previewNotificationSound() {
-        val volume = NotificationSoundSettings.volume(this)
-        val selected = NotificationSoundSettings.voice(this)
-        notificationTts?.stop()
+        previewPlayer?.let { player ->
+            runCatching { if (player.isPlaying) player.stop() }
+            runCatching { player.release() }
+        }
+        previewPlayer = null
         previewTone?.release()
         previewTone = null
-        if (volume > 0) {
-            previewTone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
-            previewTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+
+        val volume = NotificationSoundSettings.volume(this)
+        if (volume <= 0) return
+
+        val selected = NotificationSoundSettings.voice(this)
+        if (selected == "silent") return
+
+        fun playPreviewPlayer(player: MediaPlayer?) {
+            if (player == null) return
+            previewPlayer = player
+            val level = volume / 100f
+            player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
+            player.setVolume(level, level)
+            player.setOnCompletionListener {
+                runCatching { it.release() }
+                if (previewPlayer === it) previewPlayer = null
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                runCatching { mp.release() }
+                if (previewPlayer === mp) previewPlayer = null
+                true
+            }
+            runCatching { player.start() }.onFailure {
+                runCatching { player.release() }
+                if (previewPlayer === player) previewPlayer = null
+            }
         }
-        if (selected == "signal" || volume == 0) {
-            soundPreviewRequested = false
+
+        if (selected == "system") {
+            val uri = NotificationSoundSettings.systemSoundUri(this) ?: return
+            playPreviewPlayer(runCatching { MediaPlayer.create(this, uri) }.getOrNull())
             return
         }
-        if (!notificationTtsReady) return
-        soundPreviewRequested = false
+
+        val tone = runCatching {
+            ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
+        }.getOrNull() ?: return
+        previewTone = tone
+        tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
         settingsHandler.postDelayed({
-            applySelectedNotificationVoice()
-            val params = Bundle().apply {
-                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume / 100f)
+            if (previewTone !== tone) return@postDelayed
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
+            if (selected == "signal") return@postDelayed
+
+            val soundRes = when (selected) {
+                "male_1" -> R.raw.voice_male_1
+                "male_2" -> R.raw.voice_male_2
+                else -> R.raw.voice_female
             }
-            notificationTts?.speak(
-                "Увага! Відбулись зміни в графіку відключень електроенергії.",
-                TextToSpeech.QUEUE_FLUSH,
-                params,
-                "schedule_change_preview"
-            )
-        }, 230)
+            settingsHandler.postDelayed({
+                if (previewTone !== tone) return@postDelayed
+                playPreviewPlayer(runCatching { MediaPlayer.create(this, soundRes) }.getOrNull())
+            }, 140)
+        }, 120)
     }
 
     private fun updateQueueSelectionVisibility() {
@@ -938,8 +942,11 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
-        notificationTts?.stop()
-        notificationTts?.shutdown()
+        previewPlayer?.let { player ->
+            runCatching { if (player.isPlaying) player.stop() }
+            runCatching { player.release() }
+        }
+        previewPlayer = null
         previewTone?.release()
         executor.shutdown()
         super.onDestroy()
