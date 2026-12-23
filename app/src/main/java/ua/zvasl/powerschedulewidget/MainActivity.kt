@@ -475,7 +475,10 @@ class MainActivity : Activity() {
                 prefs.edit().putString("widget_design", scaleDesign).apply()
                 sourceSpinner.setSelection(if (ScheduleRepository.source(this@MainActivity, scaleDesign) == "poweron") 1 else 0)
                 renderScaleSettings()
-                WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+                currentData = ScheduleRepository.cached(this@MainActivity)
+                WidgetUpdater.render(this@MainActivity, currentData)
+                ScheduleRefreshWorker.enqueue(this@MainActivity)
+                ScheduleRefreshWorker.runNow(this@MainActivity)
                 Toast.makeText(this@MainActivity, "Увімкнено ${if (scaleDesign == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
             }
         }
