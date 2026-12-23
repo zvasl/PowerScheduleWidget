@@ -212,7 +212,7 @@ class ScheduleRefreshWorker(
                         }
                     } catch (_: StaleScheduleRequestException) {
                         // A queue was changed while this request was running.
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                         if (ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             val cached = ScheduleRepository.cached(context, queue, design)
