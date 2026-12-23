@@ -165,15 +165,17 @@ class ScheduleRefreshWorker(
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PowerScheduleWidgetProvider::class.java))
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
+        val design = ScheduleRepository.activeDesign(context)
         return try {
             if (perWidget && ids.isNotEmpty()) {
                 var retryNeeded = false
                 ids.forEach { id ->
                     val queue = WidgetUpdater.widgetQueue(context, id)
                     try {
-                        val previous = ScheduleRepository.cached(context, queue)
-                        val data = ScheduleRepository.fetch(context, queue)
+                        val previous = ScheduleRepository.cached(context, queue, design)
+                        val data = ScheduleRepository.fetch(context, queue, design)
                         if (prefs.getBoolean("per_widget_queue_enabled", false) &&
+                            ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             if (inputData.getBoolean("automatic_update", false) &&
                                 prefs.getBoolean("notifications_enabled", true) &&
@@ -186,7 +188,7 @@ class ScheduleRefreshWorker(
                     } catch (_: StaleScheduleRequestException) {
                         // A queue was changed while this request was running.
                     } catch (_: Exception) {
-                        val cached = ScheduleRepository.cached(context, queue)
+                        val cached = ScheduleRepository.cached(context, queue, design)
                         WidgetUpdater.renderOne(context, manager, id, cached, "Не вдалося оновити графік")
                         retryNeeded = true
                     }
@@ -196,8 +198,8 @@ class ScheduleRefreshWorker(
                 }
                 if (retryNeeded) Result.retry() else Result.success()
             } else {
-                val previous = ScheduleRepository.cached(context)
-                val data = ScheduleRepository.fetch(context)
+                val previous = ScheduleRepository.cached(context, design = design)
+                val data = ScheduleRepository.fetch(context, design = design)
                 if (!ScheduleRepository.isCurrentData(context, data)) {
                     Result.success()
                 } else {
