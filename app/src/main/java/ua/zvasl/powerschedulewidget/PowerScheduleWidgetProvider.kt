@@ -213,6 +213,13 @@ class ScheduleRefreshWorker(
                     } catch (_: StaleScheduleRequestException) {
                         // A queue was changed while this request was running.
                     } catch (e: Exception) {
+                        UpdateHistory.record(
+                            context,
+                            inputData.getBoolean("automatic_update", false),
+                            false,
+                            UpdateHistory.errorText(e),
+                            queue = queue
+                        )
                         if (ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             val cached = ScheduleRepository.cached(context, queue, design)
@@ -223,6 +230,14 @@ class ScheduleRefreshWorker(
                 }
                 if (inputData.getBoolean("automatic_update", false)) {
                     scheduleNextFiveMinuteRefresh(context)
+                }
+                if (!retryNeeded) {
+                    UpdateHistory.record(
+                        context,
+                        inputData.getBoolean("automatic_update", false),
+                        true,
+                        "Дані графіка успішно отримано"
+                    )
                 }
                 // A failed automatic attempt must not terminate the five-minute chain.
                 // Keep the last cached schedule visible and let the next scheduled attempt retry.
@@ -242,6 +257,12 @@ class ScheduleRefreshWorker(
                     }
                     WidgetUpdater.render(context, data)
                     scheduleNextBoundary(context, data)
+                    UpdateHistory.record(
+                        context,
+                        inputData.getBoolean("automatic_update", false),
+                        true,
+                        "Дані графіка успішно отримано"
+                    )
                     if (inputData.getBoolean("automatic_update", false)) {
                         scheduleNextFiveMinuteRefresh(context)
                     }
@@ -254,6 +275,12 @@ class ScheduleRefreshWorker(
             }
             Result.success()
         } catch (e: Exception) {
+            UpdateHistory.record(
+                context,
+                inputData.getBoolean("automatic_update", false),
+                false,
+                UpdateHistory.errorText(e)
+            )
             val detail = (e.message ?: e.javaClass.simpleName).take(180)
             val cached = ScheduleRepository.cached(context)
             if (cached != null) {
