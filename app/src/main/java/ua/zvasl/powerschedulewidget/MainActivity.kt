@@ -1023,7 +1023,8 @@ class MainActivity : Activity() {
         else list.joinToString("\n") { "•  $it" }
         val activeTodayCount = IntervalFilter.activeToday(data.todayIntervals).size
         val skippedText = if (data.todaySkippedIndexes.isEmpty()) "немає" else data.todaySkippedIndexes.joinToString(", ")
-        updatedView.text = "Джерело: ${data.source}\nОновлено: ${data.updatedAt.ifBlank { "час не вказано" }}\nДіагностика: API ${data.todayRawCount}, оброблено ${data.todayIntervals.size}, активних ${activeTodayCount}, пропущені позиції: ${skippedText}"
+        val sourceLine = if (LapkaTestSession.enabled) "Джерело: ${data.source}\n" else ""
+        updatedView.text = "${sourceLine}Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}\nДіагностика: API ${data.todayRawCount}, оброблено ${data.todayIntervals.size}, активних ${activeTodayCount}, пропущені позиції: ${skippedText}"
     }
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
@@ -1048,13 +1049,3 @@ class MainActivity : Activity() {
                 .setPositiveButton("Увійти") { _, _ ->
                     if (pin.text.toString() == "1970") {
                         LapkaTestSession.activate {
-                            if (!isFinishing) runOnUiThread { recreate() }
-                        }
-                        recreate()
-                    } else {
-                        Toast.makeText(this, "Неправильний PIN-код", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .show()
-        } else {
-            val reset = Runnable { versionTapCount = 0 }
