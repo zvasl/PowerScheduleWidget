@@ -918,7 +918,7 @@ class MainActivity : Activity() {
                     if (cached != null) {
                         currentData = cached
                         showData()
-                        updatedView.text = "Кеш · оновлено о ${cached.updatedAt}"
+                        updatedView.text = "Кеш · оновлено о ${cached.updatedAt}\nПомилка оновлення: ${e.message ?: e.javaClass.simpleName}"
                         WidgetUpdater.render(this, cached)
                     } else {
                         statusView.text = e.message ?: "Не вдалося отримати графік"
