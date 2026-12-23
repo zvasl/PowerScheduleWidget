@@ -922,7 +922,13 @@ class MainActivity : Activity() {
     private fun saveSettings(clearKey: Boolean = true, showToast: Boolean = true) {
         val prefs = SecureStore.prefs(this)
         val testMode = LapkaTestSession.enabled
-        val selectedSource = if (!testMode || sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
+        val selectedSource = if (testMode) {
+            if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
+        } else {
+            // Keep an already configured Lapka widget on its saved profile when the
+            // test UI is hidden; normal-mode saves must not silently switch its source.
+            ScheduleRepository.source(this, scaleDesign)
+        }
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
         val selectedPowerOnQueue = powerOnQueues[powerOnQueueSpinner.selectedItemPosition]
@@ -938,15 +944,19 @@ class MainActivity : Activity() {
         }
         val mins = listOf(5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
-            .putString("schedule_source_${scaleDesign}", selectedSource)
-            .putString("schedule_source", selectedSource)
-            .putInt("${selectedSource}_refresh_minutes", mins)
         if (testMode) {
-            editor.putString("region_slug", selectedRegion.slug)
+            editor.putString("schedule_source_${scaleDesign}", selectedSource)
+                .putString("schedule_source", selectedSource)
+                .putInt("${selectedSource}_refresh_minutes", mins)
+                .putString("region_slug", selectedRegion.slug)
                 .putString("queue_id", selectedQueue)
+            if (selectedSource == "lapka") editor.putInt("refresh_minutes", mins)
+        } else {
+            // The visible interval control belongs to PowerOn in normal mode.
+            // Do not overwrite Lapka's hidden refresh interval or its source profile.
+            editor.putInt("poweron_refresh_minutes", mins)
         }
         editor.putString("poweron_queue_id", selectedPowerOnQueue)
-        if (selectedSource == "lapka") editor.putInt("refresh_minutes", mins)
         editor.apply()
         currentData = null
         statusView.text = "ОНОВЛЮЄМО ГРАФІК"
@@ -1048,22 +1058,3 @@ class MainActivity : Activity() {
                 .show()
         } else {
             val reset = Runnable { versionTapCount = 0 }
-            versionTapReset = reset
-            versionTapHandler.postDelayed(reset, 5_000L)
-        }
-    }
-
-    override fun onDestroy() {
-        versionTapReset?.let { versionTapHandler.removeCallbacks(it) }
-        if (isFinishing && LapkaTestSession.enabled) LapkaTestSession.deactivate()
-        pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
-        previewPlayer?.let { player ->
-            runCatching { if (player.isPlaying) player.stop() }
-            runCatching { player.release() }
-        }
-        previewPlayer = null
-        previewTone?.release()
-        executor.shutdown()
-        super.onDestroy()
-    }
-}
