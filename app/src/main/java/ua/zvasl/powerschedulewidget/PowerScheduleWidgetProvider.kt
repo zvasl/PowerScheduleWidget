@@ -216,7 +216,7 @@ class ScheduleRefreshWorker(
                         if (ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             val cached = ScheduleRepository.cached(context, queue, design)
-                            WidgetUpdater.renderOne(context, manager, id, cached, "${it.message ?: it.javaClass.simpleName}")
+                            WidgetUpdater.renderOne(context, manager, id, cached, "${e.message ?: e.javaClass.simpleName}")
                         }
                         retryNeeded = true
                     }
