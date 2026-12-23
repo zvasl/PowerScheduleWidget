@@ -407,7 +407,7 @@ class MainActivity : Activity() {
     private fun migrateScaleProfiles() {
         val prefs = SecureStore.prefs(this)
         val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status", "scale_status_icon",
-            "scale_intervals", "scale_no_outages", "scale_unpublished", "scale_total_count", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+            "scale_intervals", "scale_region", "scale_queue", "scale_status_subtitle", "scale_no_outages", "scale_unpublished", "scale_total_count", "scale_scroll_arrow", "scale_updated", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
         val editor = prefs.edit()
         listOf("design1", "design2").forEach { design ->
             keys.forEach { key ->
@@ -463,73 +463,99 @@ class MainActivity : Activity() {
 
     private fun addScaleSettings(content: LinearLayout, design: String, sourceId: String) {
         val scalePrefix = "${sourceId}_${design}"
-        content.addView(label("Масштаб елементів віджета", 19f, Color.WHITE).apply {
-            setPadding(0, dp(24), 0, dp(6))
-        })
-        content.addView(label(
-            "Загальний масштаб змінює всі елементи. За потреби нижче можна відкоригувати кожен окремо.",
-            12f, 0xFFB8BBC2.toInt()
-        ))
-
+        val prefs = SecureStore.prefs(this)
         data class ScaleControl(val key: String, val title: String)
         val controls = listOf(
-            ScaleControl("${scalePrefix}_scale_title", "Назва «Графік відключень»"),
-            ScaleControl("${scalePrefix}_scale_tabs", "Вкладки «Сьогодні / Завтра»"),
+            ScaleControl("${scalePrefix}_scale_title", "Заголовок"),
+            ScaleControl("${scalePrefix}_scale_region", "Назва області"),
+            ScaleControl("${scalePrefix}_scale_queue", "Позначка черги"),
+            ScaleControl("${scalePrefix}_scale_tabs", "Кнопки «Сьогодні / Завтра»"),
             ScaleControl("${scalePrefix}_scale_date", "Дата"),
-            ScaleControl("${scalePrefix}_scale_status", "Статус «Є світло / Немає світла»"),
-            ScaleControl("${scalePrefix}_scale_status_icon", "Масштаб іконки світла"),
+            ScaleControl("${scalePrefix}_scale_status", "Статус світла"),
+            ScaleControl("${scalePrefix}_scale_status_subtitle", "Пояснення під статусом"),
+            ScaleControl("${scalePrefix}_scale_status_icon", "Іконка стану світла"),
             ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
-            ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення «Сьогодні без вимкнень»"),
-            ScaleControl("${scalePrefix}_scale_unpublished", "Повідомлення «Графік на завтра не опубліковано»"),
-            ScaleControl("${scalePrefix}_scale_total_count", "Рядок «Свайпни! Всього відключень»"),
-            ScaleControl("${scalePrefix}_scale_updated", "Час останнього оновлення"),
-            ScaleControl("${scalePrefix}_scale_refresh_button", "Кнопка «Оновити»"),
+            ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення про відсутність відключень"),
+            ScaleControl("${scalePrefix}_scale_unpublished", "Повідомлення про неопублікований графік"),
+            ScaleControl("${scalePrefix}_scale_total_count", "Лічильник і підказка «Свайпни!»"),
+            ScaleControl("${scalePrefix}_scale_scroll_arrow", "Стрілка прокручування"),
+            ScaleControl("${scalePrefix}_scale_updated", "Час оновлення"),
+            ScaleControl("${scalePrefix}_scale_refresh_button", "Кнопка оновлення"),
             ScaleControl("${scalePrefix}_scale_refresh_icon", "Іконка оновлення"),
             ScaleControl("${scalePrefix}_scale_settings_icon", "Іконка налаштувань")
         )
-        val prefs = SecureStore.prefs(this)
-        val bars = mutableListOf<Pair<SeekBar, TextView>>()
-        val globalValue = label("${prefs.getInt("${scalePrefix}_scale_all", 100)}%", 12f, 0xFFFFD166.toInt())
-        content.addView(label("Загальний масштаб", 14f, Color.WHITE).apply {
-            setPadding(0, dp(12), 0, dp(2))
+
+        content.addView(label("Масштаб елементів", 18f, Color.WHITE).apply {
+            setPadding(0, dp(14), 0, dp(4))
         })
-        content.addView(globalValue)
+        content.addView(label("Загальний масштаб застосовується до всіх елементів. Окремі розміри можна змінити нижче.", 12f, 0xFFB8BBC2.toInt()))
+
+        val bars = mutableListOf<Pair<SeekBar, TextView>>()
+        val globalValue = label("${prefs.getInt("${scalePrefix}_scale_all", 100)}%", 13f, 0xFFFFD166.toInt())
+        val globalRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label("Усі елементи", 14f, Color.WHITE), LinearLayout.LayoutParams(0, dp(30), 1f))
+            addView(globalValue, LinearLayout.LayoutParams(dp(48), dp(30)))
+        }
+        content.addView(globalRow)
+        val globalSeek = SeekBar(this).apply {
+            max = 175
+            progress = prefs.getInt("${scalePrefix}_scale_all", 100).coerceIn(25, 200) - 25
+            contentDescription = "Загальний масштаб усіх елементів"
+        }
+        content.addView(globalSeek, LinearLayout.LayoutParams(-1, dp(30)))
+
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val toggle = Button(this).apply {
+            text = "Налаштувати окремі елементи ▾"
+            isAllCaps = false
+            setOnClickListener {
+                val expanded = details.visibility != View.VISIBLE
+                details.visibility = if (expanded) View.VISIBLE else View.GONE
+                text = if (expanded) "Приховати окремі налаштування ▴" else "Налаштувати окремі елементи ▾"
+            }
+        }
+        content.addView(toggle, LinearLayout.LayoutParams(-1, dp(42)))
+        content.addView(details)
+
         fun updateGlobalValueColor() {
             val global = prefs.getInt("${scalePrefix}_scale_all", 100)
             val matches = controls.all { prefs.getInt(it.key, 100) == global }
             globalValue.setTextColor(if (matches) 0xFFFFD166.toInt() else 0xFF8A8F99.toInt())
         }
-        val globalSeek = SeekBar(this).apply {
-            max = 175
-            progress = prefs.getInt("${scalePrefix}_scale_all", 100).coerceIn(25, 200) - 25
-            contentDescription = "Загальний масштаб"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    globalValue.text = "${progress + 25}%"
+        globalSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                globalValue.text = "${progress + 25}%"
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                val value = seekBar.progress + 25
+                val editor = prefs.edit().putInt("${scalePrefix}_scale_all", value)
+                controls.forEach { editor.putInt(it.key, value) }
+                editor.apply()
+                bars.forEach { (bar, text) ->
+                    bar.progress = value - 25
+                    text.text = "${value}%"
                 }
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar) {
-                    val value = seekBar.progress + 25
-                    val editor = prefs.edit().putInt("${scalePrefix}_scale_all", value)
-                    controls.forEach { editor.putInt(it.key, value) }
-                    editor.apply()
-                    bars.forEach { (bar, text) ->
-                        bar.progress = value - 25
-                        text.text = "${value}%"
-                    }
-                    updateGlobalValueColor()
-                    WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
-                }
-            })
-        }
-        content.addView(globalSeek, LinearLayout.LayoutParams(-1, dp(42)))
+                updateGlobalValueColor()
+                WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
+            }
+        })
 
         controls.forEach { control ->
-            content.addView(label(control.title, 14f, Color.WHITE).apply {
-                setPadding(0, dp(12), 0, dp(2))
-            })
             val valueLabel = label("${prefs.getInt(control.key, 100)}%", 12f, 0xFFFFD166.toInt())
-            content.addView(valueLabel)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(3), 0, 0)
+                addView(label(control.title, 13f, Color.WHITE), LinearLayout.LayoutParams(0, dp(28), 1f))
+                addView(valueLabel, LinearLayout.LayoutParams(dp(44), dp(28)))
+            }
+            details.addView(row)
             val seek = SeekBar(this).apply {
                 max = 175
                 progress = prefs.getInt(control.key, 100).coerceIn(25, 200) - 25
@@ -547,12 +573,13 @@ class MainActivity : Activity() {
                 })
             }
             bars.add(seek to valueLabel)
-            content.addView(seek, LinearLayout.LayoutParams(-1, dp(42)))
+            details.addView(seek, LinearLayout.LayoutParams(-1, dp(28)))
         }
         updateGlobalValueColor()
 
         content.addView(Button(this).apply {
-            text = "Скинути налаштування"
+            text = "Скинути масштаби"
+            isAllCaps = false
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Скинути налаштування?")
@@ -574,7 +601,7 @@ class MainActivity : Activity() {
                     .setNegativeButton("Ні", null)
                     .show()
             }
-        })
+        }, LinearLayout.LayoutParams(-1, dp(42)))
     }
 
     private fun automaticSaveListener() = object : android.widget.AdapterView.OnItemSelectedListener {
