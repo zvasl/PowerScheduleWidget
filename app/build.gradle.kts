@@ -23,6 +23,7 @@ android {
     // 0.9.23: add a little more space between the swipe hint and the vertical divider.
     // 0.10.8: add shared notification voice/volume preview and configurable quiet hours.
     // 0.10.10: add selectable saved Android notification sound, silence, and bundled Ukrainian voice recordings.
+    // 0.10.10-fix1: route bundled speech playback through Android notification audio stream.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
