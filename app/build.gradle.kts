@@ -28,13 +28,14 @@ android {
     // 0.10.20: hide Lapka controls behind a 10-tap version unlock and PIN; auto-lock after inactivity.
     // 0.10.21: keep automatic five-minute refresh scheduling alive after network/API errors.
     // 0.10.22: complete the hidden Lapka test-mode unlock handler and refresh retry fix.
+    // 0.10.23: persist a separate copyable log of automatic and manual refresh results.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 117
-        versionName = "0.10.22"
+        versionCode = 118
+        versionName = "0.10.23"
     }
 
     signingConfigs {
