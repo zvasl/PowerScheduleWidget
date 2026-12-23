@@ -25,13 +25,14 @@ android {
     // 0.10.10: add selectable saved Android notification sound, silence, and bundled Ukrainian voice recordings.
     // 0.10.10: route bundled speech playback through Android notification audio stream.
     // 0.10.19: validate and synchronously restore complete settings backups, then reload settings UI.
+    // 0.10.20: hide Lapka controls behind a 10-tap version unlock and PIN; auto-lock after inactivity.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 114
-        versionName = "0.10.19"
+        versionCode = 115
+        versionName = "0.10.20"
     }
 
     signingConfigs {
