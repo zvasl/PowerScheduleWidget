@@ -58,6 +58,7 @@ class MainActivity : Activity() {
     private var notificationTtsReady = false
     private var previewTone: ToneGenerator? = null
     private var pendingSoundPreview: Runnable? = null
+    private var soundPreviewRequested = false
 
     private val regions = listOf(
         RegionOption("Вінницька область", "vinnytsia"),
@@ -96,6 +97,7 @@ class MainActivity : Activity() {
             if (status == TextToSpeech.SUCCESS) {
                 notificationTtsReady = true
                 applySelectedNotificationVoice()
+                if (soundPreviewRequested) scheduleSoundPreview()
             }
         }
         migrateScaleProfiles()
@@ -492,6 +494,7 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleSoundPreview() {
+        soundPreviewRequested = true
         pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
         val task = Runnable { previewNotificationSound() }
         pendingSoundPreview = task
@@ -508,7 +511,12 @@ class MainActivity : Activity() {
             previewTone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, volume)
             previewTone?.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
         }
-        if (selected == "signal" || !notificationTtsReady || volume == 0) return
+        if (selected == "signal" || volume == 0) {
+            soundPreviewRequested = false
+            return
+        }
+        if (!notificationTtsReady) return
+        soundPreviewRequested = false
         settingsHandler.postDelayed({
             applySelectedNotificationVoice()
             val params = Bundle().apply {
