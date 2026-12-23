@@ -213,7 +213,12 @@ class MainActivity : Activity() {
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
 
-        content.addView(label("Сповіщення", 16f, Color.WHITE).apply { setPadding(0, dp(18), 0, dp(6)) })
+        val notificationSection = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        notificationSection.addView(label("Сповіщення", 16f, Color.WHITE).apply {
+            setPadding(0, dp(18), 0, dp(6))
+        })
         notificationSwitch = Switch(this).apply {
             text = "Сповіщати про зміни графіка"
             setTextColor(Color.WHITE)
@@ -222,14 +227,15 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, enabled ->
                 SecureStore.prefs(this@MainActivity).edit()
                     .putBoolean("notifications_enabled", enabled).apply()
-                updateNotificationPermissionUi()
+                notificationSection.visibility = if (enabled) View.VISIBLE else View.GONE
+                if (enabled) updateNotificationPermissionUi()
                 scheduleAutomaticSettingsSave()
             }
         }
-        content.addView(notificationSwitch)
+        notificationSection.addView(notificationSwitch)
         notificationStatusView = label("", 12f, 0xFFFFD166.toInt())
-        content.addView(notificationStatusView)
-        content.addView(Button(this).apply {
+        notificationSection.addView(notificationStatusView)
+        notificationSection.addView(Button(this).apply {
             text = "Тест сповіщення"
             setOnClickListener {
                 val sent = ScheduleChangeNotification.show(this@MainActivity, 5102)
@@ -249,9 +255,11 @@ class MainActivity : Activity() {
                 startActivity(intent)
             }
         }
-        content.addView(notificationSettingsButton)
-
-        addNotificationSoundSettings(content)
+        notificationSection.addView(notificationSettingsButton)
+        addNotificationSoundSettings(notificationSection)
+        notificationSection.visibility =
+            if (prefs.getBoolean("notifications_enabled", true)) View.VISIBLE else View.GONE
+        content.addView(notificationSection)
         addDesignSettings(content)
 
         lapkaPanel.addView(label("Щоб отримати особистий ключ, відкрийте кабінет розробника Lapka та увійдіть через Telegram:", 12f, 0xFFB8BBC2.toInt()))
