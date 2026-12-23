@@ -50,7 +50,7 @@
         </LinearLayout>
         <TextView
             android:id="@+id/widget_queue"
-            android:translationX="-5dp"
+            android:translationX="-10dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/widget_queue_badge_yellow"
