@@ -65,7 +65,6 @@ class UpdateHistoryActivity : Activity() {
                     this.text = entry
                     textSize = 13f
                     setTextColor(if (entry.contains("| ПОМИЛКА |")) 0xFFFF777D.toInt() else 0xFFE5E7EB.toInt())
-                    textIsSelectable = true
                     setTextIsSelectable(true)
                 }
                 card.addView(text)
