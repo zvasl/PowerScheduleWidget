@@ -250,7 +250,7 @@ object WidgetUpdater {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
 
             }
-            views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}")
+            views.setTextViewText(R.id.widget_updated, "◷ Оновлено: ${data.updatedAt.ifBlank { "час не вказано" }}" + (error?.let { "\nПомилка: $it" } ?: ""))
         }
 
         if (tomorrow) {
