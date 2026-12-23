@@ -406,23 +406,39 @@ class MainActivity : Activity() {
 
     private fun migrateScaleProfiles() {
         val prefs = SecureStore.prefs(this)
-        val keys = listOf("scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status", "scale_status_icon",
-            "scale_intervals", "scale_region", "scale_queue", "scale_status_subtitle", "scale_no_outages", "scale_unpublished", "scale_total_count", "scale_scroll_arrow", "scale_updated", "scale_disclaimer", "scale_refresh_button", "scale_refresh_icon", "scale_settings_icon")
+        val keys = listOf(
+            "scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
+            "scale_status_icon", "scale_intervals", "scale_region", "scale_queue",
+            "scale_status_subtitle", "scale_no_outages", "scale_unpublished",
+            "scale_total_count", "scale_scroll_arrow", "scale_updated",
+            "scale_disclaimer", "scale_refresh_button", "scale_refresh_icon",
+            "scale_settings_icon"
+        )
         val editor = prefs.edit()
         listOf("design1", "design2").forEach { design ->
             keys.forEach { key ->
-                val target = "${design}_$key"
-                if (!prefs.contains(target)) {
-                    // Reuse the former Lapka profile first, then PowerOn, to preserve
-                    // existing values while making each design common to both sources.
-                    val value = when {
-                        prefs.contains("lapka_${design}_$key") -> prefs.getInt("lapka_${design}_$key", 100)
-                        prefs.contains("poweron_${design}_$key") -> prefs.getInt("poweron_${design}_$key", 100)
-                        prefs.contains("${design}_$key") -> prefs.getInt("${design}_$key", 100)
-                        design == "design1" && prefs.contains(key) -> prefs.getInt(key, 100)
-                        else -> 100
-                    }
-                    editor.putInt(target, value)
+                val target = "${design}_${key}"
+                val current = if (prefs.contains(target)) prefs.getInt(target, 100) else 100
+                val lapkaKey = "lapka_${design}_${key}"
+                val powerOnKey = "poweron_${design}_${key}"
+                val lapkaValue = if (prefs.contains(lapkaKey)) prefs.getInt(lapkaKey, 100) else null
+                val powerOnValue = if (prefs.contains(powerOnKey)) prefs.getInt(powerOnKey, 100) else null
+
+                // Prefer an already-customized shared value. If an earlier build
+                // created a default 100% shared value, recover a customized value
+                // from either old source-specific profile instead of always taking
+                // Lapka's default and silently discarding PowerOn's adjustments.
+                val migrated = when {
+                    current != 100 -> current
+                    lapkaValue != null && lapkaValue != 100 -> lapkaValue
+                    powerOnValue != null && powerOnValue != 100 -> powerOnValue
+                    lapkaValue != null -> lapkaValue
+                    powerOnValue != null -> powerOnValue
+                    design == "design1" && prefs.contains(key) -> prefs.getInt(key, 100)
+                    else -> 100
+                }
+                if (!prefs.contains(target) || (current == 100 && migrated != 100)) {
+                    editor.putInt(target, migrated)
                 }
             }
         }
