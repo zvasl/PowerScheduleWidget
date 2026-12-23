@@ -13,7 +13,6 @@ import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -382,9 +381,12 @@ class MainActivity : Activity() {
             "signal" -> 2
             else -> 0
         })
+        var lastVoicePosition = voiceSpinner.selectedItemPosition
         voiceSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (position == lastVoicePosition) return
+                lastVoicePosition = position
                 val voice = listOf("female", "male", "signal")[position]
                 prefs.edit().putString("notification_voice", voice).apply()
                 applySelectedNotificationVoice()
