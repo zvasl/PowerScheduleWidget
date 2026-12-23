@@ -1,6 +1,8 @@
 package ua.zvasl.powerschedulewidget
 
 import android.content.Context
+import android.media.RingtoneManager
+import android.net.Uri
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -34,6 +36,27 @@ object NotificationSoundSettings {
 
     fun voice(context: Context): String =
         SecureStore.prefs(context).getString("notification_voice", "female") ?: "female"
+
+    /**
+     * Capture the Android notification sound at the moment the user selects
+     * the system-sound option. Keeping the URI prevents later system changes
+     * from silently changing this app's selected sound.
+     */
+    fun saveCurrentSystemSound(context: Context) {
+        val uri = runCatching {
+            RingtoneManager.getActualDefaultRingtoneUri(
+                context,
+                RingtoneManager.TYPE_NOTIFICATION
+            ) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        }.getOrNull()
+        SecureStore.prefs(context).edit()
+            .putString("notification_system_sound_uri", uri?.toString())
+            .apply()
+    }
+
+    fun systemSoundUri(context: Context): Uri? =
+        SecureStore.prefs(context).getString("notification_system_sound_uri", null)
+            ?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
     fun volume(context: Context): Int =
         SecureStore.prefs(context).getInt("notification_volume", 75).coerceIn(0, 100)
