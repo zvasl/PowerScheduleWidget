@@ -24,7 +24,43 @@ import android.widget.*
 import java.util.concurrent.Executors
 import java.util.Locale
 
+private object LapkaTestSession {
+    @Volatile var enabled = false
+        private set
+    private val handler = Handler(Looper.getMainLooper())
+    private var expiry: Runnable? = null
+    private var onExpired: (() -> Unit)? = null
+
+    fun activate(callback: () -> Unit) {
+        enabled = true
+        onExpired = callback
+        touch()
+    }
+
+    fun touch() {
+        if (!enabled) return
+        expiry?.let { handler.removeCallbacks(it) }
+        val task = Runnable {
+            enabled = false
+            onExpired?.invoke()
+            onExpired = null
+        }
+        expiry = task
+        handler.postDelayed(task, 15 * 60 * 1000L)
+    }
+
+    fun deactivate() {
+        expiry?.let { handler.removeCallbacks(it) }
+        expiry = null
+        enabled = false
+        onExpired = null
+    }
+}
+
 class MainActivity : Activity() {
+    private var versionTapCount = 0
+    private val versionTapHandler = Handler(Looper.getMainLooper())
+    private var versionTapReset: Runnable? = null
     private data class RegionOption(val title: String, val slug: String) {
         override fun toString() = title
     }
@@ -92,6 +128,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = SecureStore.prefs(this)
+        val testMode = LapkaTestSession.enabled
         migrateScaleProfiles()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -123,12 +160,24 @@ class MainActivity : Activity() {
         })
 
         content.addView(label("Налаштування", 21f, Color.WHITE).apply { setPadding(0, 24, 0, 8) })
-        content.addView(label("Джерело графіка", 13f, 0xFFB8BBC2.toInt()))
+        if (testMode) {
+            content.addView(Button(this).apply {
+                text = "Вийти з тестового режиму Lapka"
+                setOnClickListener {
+                    LapkaTestSession.deactivate()
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+        }
+        val sourceLabel = label("Джерело графіка", 13f, 0xFFB8BBC2.toInt())
+        sourceLabel.visibility = if (testMode) View.VISIBLE else View.GONE
+        content.addView(sourceLabel)
         sourceSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("Lapka", "PowerOn"))
+            adapter = spinnerAdapter(if (testMode) listOf("Lapka", "PowerOn") else listOf("PowerOn"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
+        sourceSpinner.visibility = if (testMode) View.VISIBLE else View.GONE
         content.addView(sourceSpinner, LinearLayout.LayoutParams(-1, dp(56)))
         lapkaPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(lapkaPanel)
@@ -279,6 +328,8 @@ class MainActivity : Activity() {
         val appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "невідома"
         content.addView(label("Версія програми: $appVersion", 12f, 0xFF9EA3AD.toInt()).apply {
             setPadding(0, dp(24), 0, dp(8))
+            isClickable = true
+            setOnClickListener { handleVersionTap() }
         })
         content.addView(View(this), LinearLayout.LayoutParams(-1, dp(88)))
 
@@ -292,16 +343,17 @@ class MainActivity : Activity() {
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
         powerOnQueueSpinner.setSelection(powerOnQueues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
-        val selectedDesignSource = ScheduleRepository.source(this, scaleDesign)
+        val selectedDesignSource = if (testMode) ScheduleRepository.source(this, scaleDesign) else "poweron"
         intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${selectedDesignSource}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
-        sourceSpinner.setSelection(if (selectedDesignSource == "poweron") 1 else 0)
+        sourceSpinner.setSelection(if (testMode && selectedDesignSource == "poweron") 1 else 0)
         fun updateSourcePanels() {
-            val powerOn = sourceSpinner.selectedItemPosition == 1
-            lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
+            val powerOn = !testMode || sourceSpinner.selectedItemPosition == 1
+            lapkaPanel.visibility = if (testMode && !powerOn) View.VISIBLE else View.GONE
             powerOnPanel.visibility = if (powerOn) View.VISIBLE else View.GONE
             val refreshKey = if (powerOn) "poweron_refresh_minutes" else "lapka_refresh_minutes"
             val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
             intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
+            sourceCaption.visibility = if (testMode) View.VISIBLE else View.GONE
             sourceCaption.text = if (powerOn) "Обране джерело · PowerOn" else "Обране джерело · Lapka API"
             if (::scaleSettingsContainer.isInitialized) renderScaleSettings()
         }
@@ -869,26 +921,31 @@ class MainActivity : Activity() {
 
     private fun saveSettings(clearKey: Boolean = true, showToast: Boolean = true) {
         val prefs = SecureStore.prefs(this)
-        val selectedSource = if (sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
+        val testMode = LapkaTestSession.enabled
+        val selectedSource = if (!testMode || sourceSpinner.selectedItemPosition == 1) "poweron" else "lapka"
         val selectedRegion = regions[regionSpinner.selectedItemPosition]
         val selectedQueue = queues[queueSpinner.selectedItemPosition]
         val selectedPowerOnQueue = powerOnQueues[powerOnQueueSpinner.selectedItemPosition]
-        val newKey = keyInput.text.toString().trim()
+        val newKey = if (testMode) keyInput.text.toString().trim() else ""
         if (newKey.isNotBlank()) SecureStore.saveApiKey(this, newKey)
-        val hasSavedKey = SecureStore.apiKey(this).orEmpty().isNotBlank()
-        keyStatusView.text = if (hasSavedKey) {
-            "Ключ збережено на цьому телефоні."
-        } else {
-            "Ключ не додано. Вставте особистий ключ Lapka."
+        if (testMode) {
+            val hasSavedKey = SecureStore.apiKey(this).orEmpty().isNotBlank()
+            keyStatusView.text = if (hasSavedKey) {
+                "Ключ збережено на цьому телефоні."
+            } else {
+                "Ключ не додано. Вставте особистий ключ Lapka."
+            }
         }
         val mins = listOf(5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
             .putString("schedule_source_${scaleDesign}", selectedSource)
             .putString("schedule_source", selectedSource)
             .putInt("${selectedSource}_refresh_minutes", mins)
-        editor.putString("region_slug", selectedRegion.slug)
-            .putString("queue_id", selectedQueue)
-            .putString("poweron_queue_id", selectedPowerOnQueue)
+        if (testMode) {
+            editor.putString("region_slug", selectedRegion.slug)
+                .putString("queue_id", selectedQueue)
+        }
+        editor.putString("poweron_queue_id", selectedPowerOnQueue)
         if (selectedSource == "lapka") editor.putInt("refresh_minutes", mins)
         editor.apply()
         currentData = null
@@ -959,7 +1016,46 @@ class MainActivity : Activity() {
         updatedView.text = "Джерело: ${data.source}\nОновлено: ${data.updatedAt.ifBlank { "час не вказано" }}\nДіагностика: API ${data.todayRawCount}, оброблено ${data.todayIntervals.size}, активних ${activeTodayCount}, пропущені позиції: ${skippedText}"
     }
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (LapkaTestSession.enabled) LapkaTestSession.touch()
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun handleVersionTap() {
+        versionTapReset?.let { versionTapHandler.removeCallbacks(it) }
+        versionTapCount++
+        if (versionTapCount >= 10) {
+            versionTapCount = 0
+            val pin = EditText(this).apply {
+                hint = "PIN-код"
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Тестовий режим Lapka")
+                .setMessage("Введіть PIN-код для доступу.")
+                .setView(pin)
+                .setNegativeButton("Скасувати", null)
+                .setPositiveButton("Увійти") { _, _ ->
+                    if (pin.text.toString() == "1970") {
+                        LapkaTestSession.activate {
+                            if (!isFinishing) runOnUiThread { recreate() }
+                        }
+                        recreate()
+                    } else {
+                        Toast.makeText(this, "Неправильний PIN-код", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .show()
+        } else {
+            val reset = Runnable { versionTapCount = 0 }
+            versionTapReset = reset
+            versionTapHandler.postDelayed(reset, 5_000L)
+        }
+    }
+
     override fun onDestroy() {
+        versionTapReset?.let { versionTapHandler.removeCallbacks(it) }
+        if (isFinishing && LapkaTestSession.enabled) LapkaTestSession.deactivate()
         pendingSoundPreview?.let { settingsHandler.removeCallbacks(it) }
         previewPlayer?.let { player ->
             runCatching { if (player.isPlaying) player.stop() }
