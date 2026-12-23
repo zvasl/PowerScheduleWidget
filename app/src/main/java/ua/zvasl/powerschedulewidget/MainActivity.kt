@@ -270,8 +270,9 @@ class MainActivity : Activity() {
         queueSpinner.setSelection(queues.indexOf(savedQueue).coerceAtLeast(0))
         val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
         powerOnQueueSpinner.setSelection(powerOnQueues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
-        intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${ScheduleRepository.source(this)}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
-        sourceSpinner.setSelection(if (ScheduleRepository.source(this) == "poweron") 1 else 0)
+        val selectedDesignSource = ScheduleRepository.source(this, scaleDesign)
+        intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${selectedDesignSource}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
+        sourceSpinner.setSelection(if (selectedDesignSource == "poweron") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = sourceSpinner.selectedItemPosition == 1
             lapkaPanel.visibility = if (powerOn) View.GONE else View.VISIBLE
@@ -445,6 +446,11 @@ class MainActivity : Activity() {
         if (!prefs.contains("lapka_refresh_minutes") && prefs.contains("refresh_minutes")) {
             editor.putInt("lapka_refresh_minutes", prefs.getInt("refresh_minutes", 30))
         }
+        // Preserve the previously selected source as the initial choice for both designs.
+        listOf("design1", "design2").forEach { design ->
+            val sourceKey = "schedule_source_$design"
+            if (!prefs.contains(sourceKey)) editor.putString(sourceKey, prefs.getString("schedule_source", "lapka") ?: "lapka")
+        }
         editor.putBoolean("design_scale_profiles_migrated", true).apply()
     }
 
@@ -467,6 +473,7 @@ class MainActivity : Activity() {
                 if (next == scaleDesign) return
                 scaleDesign = next
                 prefs.edit().putString("widget_design", scaleDesign).apply()
+                sourceSpinner.setSelection(if (ScheduleRepository.source(this@MainActivity, scaleDesign) == "poweron") 1 else 0)
                 renderScaleSettings()
                 WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
                 Toast.makeText(this@MainActivity, "Увімкнено ${if (scaleDesign == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
@@ -654,6 +661,7 @@ class MainActivity : Activity() {
         }
         val mins = listOf(5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
+            .putString("schedule_source_${scaleDesign}", selectedSource)
             .putString("schedule_source", selectedSource)
             .putInt("${selectedSource}_refresh_minutes", mins)
         editor.putString("region_slug", selectedRegion.slug)
