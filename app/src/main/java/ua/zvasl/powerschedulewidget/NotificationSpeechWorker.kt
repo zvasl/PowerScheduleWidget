@@ -85,6 +85,9 @@ class NotificationSpeechWorker(
         }.getOrNull() ?: return Result.success()
 
         val level = volume / 100f
+        // Route bundled speech through the notification stream, just like
+        // the preview, so Android notification volume controls the voice.
+        player.setAudioStreamType(AudioManager.STREAM_NOTIFICATION)
         player.setVolume(level, level)
         try {
             suspendCancellableCoroutine { continuation ->
