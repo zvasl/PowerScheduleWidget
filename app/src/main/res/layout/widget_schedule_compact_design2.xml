@@ -334,6 +334,7 @@
             android:gravity="end"
             android:singleLine="true"
             android:ellipsize="end"
+            android:id="@+id/widget_disclaimer"
             android:text="ⓘ Дані можуть змінюватися"
             android:textColor="#FFFFFFFF"
             android:textSize="10sp" />
