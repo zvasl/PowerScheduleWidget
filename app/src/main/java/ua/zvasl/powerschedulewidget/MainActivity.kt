@@ -258,6 +258,29 @@ class MainActivity : Activity() {
             minimumHeight = dp(54)
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        if (Build.VERSION.SDK_INT >= 31) {
+            content.addView(label(
+                "Для точнішого оновлення із заблокованим екраном дозвольте точні будильники Android.",
+                12f, 0xFFB8BBC2.toInt()
+            ))
+            content.addView(Button(this).apply {
+                text = "Дозволити точні фонові оновлення"
+                isAllCaps = false
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(
+                            android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:$packageName")
+                        ))
+                    } catch (_: Exception) {
+                        startActivity(Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName")
+                        ))
+                    }
+                }
+            }, LinearLayout.LayoutParams(-1, dp(46)))
+        }
         val automaticRefreshSwitch = Switch(this).apply {
             text = "Автоматичне оновлення"
             setTextColor(Color.WHITE)
@@ -422,6 +445,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
+        if (Build.VERSION.SDK_INT >= 31) {
+            val alarm = getSystemService(android.app.AlarmManager::class.java)
+            if (alarm.canScheduleExactAlarms()) RefreshTimer.schedule(this)
+        }
         if (SecureStore.prefs(this).getBoolean("manual_refresh_enabled", true)) refresh()
     }
 
