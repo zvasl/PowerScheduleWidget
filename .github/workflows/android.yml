@@ -48,4 +48,5 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+# 0.10.32: build diagnostic refresh-tracing APK.
 # 0.9.26: hide only the “Свайпни!” prefix when fewer than three intervals are present; keep all other UI unchanged.
