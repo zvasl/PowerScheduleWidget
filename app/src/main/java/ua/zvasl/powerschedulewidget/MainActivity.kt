@@ -208,7 +208,7 @@ class MainActivity : Activity() {
             updateQueueSelectionVisibility()
             WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
             ScheduleRefreshWorker.enqueue(this@MainActivity)
-            ScheduleRefreshWorker.runNow(this@MainActivity)
+            ScheduleRefreshWorker.runNow(this@MainActivity, "settings_profile_or_design_change")
         }
         lapkaPanel.addView(label("Особистий API-ключ Lapka — зберігається зашифрованим на телефоні", 13f, 0xFFB8BBC2.toInt()))
         lapkaPanel.addView(label("API-КЛЮЧ LAPKA", 13f, 0xFFFFD166.toInt()))
@@ -445,11 +445,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
-        if (Build.VERSION.SDK_INT >= 31) {
-            val alarm = getSystemService(android.app.AlarmManager::class.java)
-            if (alarm.canScheduleExactAlarms()) RefreshTimer.schedule(this)
-        }
-        if (SecureStore.prefs(this).getBoolean("manual_refresh_enabled", true)) refresh()
+        // Returning to the settings screen must not start another API request or
+        // reset the independent AlarmManager countdown. Refreshes are started by
+        // explicit settings saves, widget actions, and the scheduled alarm.
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -800,7 +798,7 @@ class MainActivity : Activity() {
                 currentData = ScheduleRepository.cached(this@MainActivity)
                 WidgetUpdater.render(this@MainActivity, currentData)
                 ScheduleRefreshWorker.enqueue(this@MainActivity)
-                ScheduleRefreshWorker.runNow(this@MainActivity)
+                ScheduleRefreshWorker.runNow(this@MainActivity, "settings_profile_or_design_change")
                 Toast.makeText(this@MainActivity, "Увімкнено ${if (scaleDesign == "design2") "Design2" else "Design1"}", Toast.LENGTH_SHORT).show()
             }
         }
