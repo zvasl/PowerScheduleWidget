@@ -298,16 +298,18 @@ object WidgetUpdater {
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
-        val intent = Intent(context, PowerScheduleWidgetProvider::class.java).apply {
-            this.action = action
+        val intent = Intent(context, WidgetActionActivity::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            putExtra(WidgetActionActivity.EXTRA_ACTION, action)
         }
-        return PendingIntent.getBroadcast(
-            context, id * 31 + when (action) {
-                ACTION_TODAY -> 1
-                ACTION_TOMORROW -> 2
-                else -> 3
-            }, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val requestCode = id * 31 + when (action) {
+            ACTION_TODAY -> 1
+            ACTION_TOMORROW -> 2
+            else -> 3
+        }
+        return PendingIntent.getActivity(
+            context, requestCode, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 }
