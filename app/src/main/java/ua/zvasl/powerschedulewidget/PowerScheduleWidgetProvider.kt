@@ -76,8 +76,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                         cached,
                         if (cached == null) "Завантажуємо перші дані…" else null
                     )
-                    // Паралельно запускаємо отримання свіжих даних із Lapka API.
-                    ScheduleRefreshWorker.runNow(context)
+                    // Перемикання дня не запускає мережеве оновлення.
                 }
             }
             WidgetUpdater.ACTION_REFRESH -> {
@@ -98,7 +97,9 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                         if (cached == null) "Завантажуємо перші дані…" else null
                     )
                 }
-                ScheduleRefreshWorker.runNow(context)
+                if (SecureStore.prefs(context).getBoolean("manual_refresh_enabled", true)) {
+                    ScheduleRefreshWorker.runNow(context)
+                }
             }
         }
     }
@@ -195,14 +196,15 @@ object RefreshTimer {
     fun schedule(context: Context) {
         val prefs = SecureStore.prefs(context)
         val source = ScheduleRepository.source(context)
-        val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30))
+        val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 15))
         val workManager = WorkManager.getInstance(context)
-        if (minutes != 5) {
+        if (!prefs.getBoolean("automatic_refresh_enabled", true) || minutes <= 0) {
             cancel(context)
+            workManager.cancelUniqueWork("power_schedule_refresh")
             return
         }
         val timerRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
-            .setInitialDelay(5, TimeUnit.MINUTES)
+            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
             .setInputData(workDataOf("timer_trigger" to true))
             .build()
         workManager.enqueueUniqueWork(
@@ -220,6 +222,7 @@ class ScheduleRefreshWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (inputData.getBoolean("timer_trigger", false)) {
+            if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) return Result.success()
             val refreshRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInputData(workDataOf("automatic_update" to true))
                 .build()
@@ -231,6 +234,7 @@ class ScheduleRefreshWorker(
             return Result.success()
         }
         val prefs = SecureStore.prefs(context)
+        if (inputData.getBoolean("automatic_update", false) && !prefs.getBoolean("automatic_refresh_enabled", true)) return Result.success()
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PowerScheduleWidgetProvider::class.java))
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
@@ -377,22 +381,13 @@ class ScheduleRefreshWorker(
         fun enqueue(context: Context) {
             val prefs = SecureStore.prefs(context)
             val source = ScheduleRepository.source(context)
-            val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 30))
-                .coerceIn(5, 120)
+            val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 15))
             val workManager = WorkManager.getInstance(context)
-            if (minutes == 5) {
-                // Use a separate delayed trigger so the completed refresh can safely replace
-                // the timer without cancelling its own running Worker.
-                workManager.cancelUniqueWork("power_schedule_refresh")
-                RefreshTimer.schedule(context)
+            workManager.cancelUniqueWork("power_schedule_refresh")
+            if (!prefs.getBoolean("automatic_refresh_enabled", true) || minutes <= 0) {
+                RefreshTimer.cancel(context)
             } else {
-                workManager.cancelUniqueWork("power_schedule_refresh_timer")
-                val request = PeriodicWorkRequestBuilder<ScheduleRefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
-                    .setInputData(workDataOf("automatic_update" to true))
-                    .build()
-                workManager.enqueueUniquePeriodicWork(
-                    "power_schedule_refresh", ExistingPeriodicWorkPolicy.UPDATE, request
-                )
+                RefreshTimer.schedule(context)
             }
         }
 
