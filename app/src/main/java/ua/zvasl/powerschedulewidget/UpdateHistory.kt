@@ -44,14 +44,14 @@ object UpdateHistory {
 
 
     fun diagnostic(context: Context, detail: String) {
-        val cleanDetail = detail.replace('\\n', ' ').replace('\\r', ' ').trim().take(1200)
+        val cleanDetail = detail.replace('\n', ' ').replace('\r', ' ').trim().take(1200)
         val line = "${LocalDateTime.now().format(formatter)} | ДІАГНОСТИКА | $cleanDetail"
         synchronized(lock) {
             val prefs = SecureStore.prefs(context)
             val old = prefs.getString(KEY, "").orEmpty()
             val lines = (old.lineSequence().filter { it.isNotBlank() } + sequenceOf(line))
                 .toList().takeLast(LIMIT)
-            prefs.edit().putString(KEY, lines.joinToString("\\n")).commit()
+            prefs.edit().putString(KEY, lines.joinToString("\n")).commit()
         }
     }
 
