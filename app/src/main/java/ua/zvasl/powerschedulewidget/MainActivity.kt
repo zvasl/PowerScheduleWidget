@@ -253,11 +253,30 @@ class MainActivity : Activity() {
 
         content.addView(label("Частота оновлення", 13f, 0xFFB8BBC2.toInt()))
         intervalSpinner = Spinner(this).apply {
-            adapter = spinnerAdapter(listOf("5 хв", "15 хв", "30 хв", "60 хв", "120 хв"))
+            adapter = spinnerAdapter(listOf("Вимкнено · 0 хв", "5 хв", "15 хв", "30 хв", "60 хв", "120 хв"))
             background = fieldBackground()
             minimumHeight = dp(54)
         }
         content.addView(intervalSpinner, LinearLayout.LayoutParams(-1, dp(56)))
+        val automaticRefreshSwitch = Switch(this).apply {
+            text = "Автоматичне оновлення"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("automatic_refresh_enabled", true)
+        }
+        content.addView(automaticRefreshSwitch, LinearLayout.LayoutParams(-1, dp(48)))
+        automaticRefreshSwitch.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("automatic_refresh_enabled", enabled).apply()
+            ScheduleRefreshWorker.enqueue(this)
+        }
+        val manualRefreshSwitch = Switch(this).apply {
+            text = "Ручне оновлення"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("manual_refresh_enabled", true)
+        }
+        content.addView(manualRefreshSwitch, LinearLayout.LayoutParams(-1, dp(48)))
+        manualRefreshSwitch.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("manual_refresh_enabled", enabled).apply()
+        }
 
         val notificationSection = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -349,15 +368,15 @@ class MainActivity : Activity() {
         val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
         powerOnQueueSpinner.setSelection(powerOnQueues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
         val selectedDesignSource = if (testMode) ScheduleRepository.source(this, scaleDesign) else "poweron"
-        intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt("${selectedDesignSource}_refresh_minutes", prefs.getInt("refresh_minutes", 30))).coerceAtLeast(0))
+        intervalSpinner.setSelection(listOf(0, 5, 15, 30, 60, 120).indexOf(prefs.getInt("${selectedDesignSource}_refresh_minutes", 15)).coerceAtLeast(0))
         sourceSpinner.setSelection(if (testMode && selectedDesignSource == "poweron") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = !testMode || sourceSpinner.selectedItemPosition == 1
             lapkaPanel.visibility = if (testMode && !powerOn) View.VISIBLE else View.GONE
             powerOnPanel.visibility = if (powerOn) View.VISIBLE else View.GONE
             val refreshKey = if (powerOn) "poweron_refresh_minutes" else "lapka_refresh_minutes"
-            val defaultRefresh = if (powerOn) 30 else prefs.getInt("refresh_minutes", 30)
-            intervalSpinner.setSelection(listOf(5, 15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
+            val defaultRefresh = 15
+            intervalSpinner.setSelection(listOf(0, 5, 15, 30, 60, 120).indexOf(prefs.getInt(refreshKey, defaultRefresh)).coerceAtLeast(0))
             sourceCaption.visibility = if (testMode) View.VISIBLE else View.GONE
             sourceCaption.text = if (powerOn) "Обране джерело · PowerOn" else "Обране джерело · Lapka API"
             if (::scaleSettingsContainer.isInitialized) renderScaleSettings()
@@ -403,7 +422,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
-        refresh()
+        if (SecureStore.prefs(this).getBoolean("manual_refresh_enabled", true)) refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -947,7 +966,7 @@ class MainActivity : Activity() {
                 "Ключ не додано. Вставте особистий ключ Lapka."
             }
         }
-        val mins = listOf(5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
+        val mins = listOf(0, 5, 15, 30, 60, 120)[intervalSpinner.selectedItemPosition]
         val editor = prefs.edit()
         if (testMode) {
             editor.putString("schedule_source_${scaleDesign}", selectedSource)
@@ -971,7 +990,6 @@ class MainActivity : Activity() {
         WidgetUpdater.render(this, null, "Завантажуємо графік для нових налаштувань…")
         if (clearKey) keyInput.text.clear()
         ScheduleRefreshWorker.enqueue(this)
-        ScheduleRefreshWorker.runNow(this)
         refresh()
         if (showToast) Toast.makeText(this, "Налаштування збережено. Завантажуємо новий графік…", Toast.LENGTH_SHORT).show()
     }
