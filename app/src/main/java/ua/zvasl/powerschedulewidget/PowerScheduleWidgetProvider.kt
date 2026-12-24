@@ -193,7 +193,7 @@ object RefreshTimer {
         WorkManager.getInstance(context).cancelUniqueWork("power_schedule_refresh_timer")
     }
 
-    fun schedule(context: Context) {
+    fun schedule(context: Context, appendIfRunning: Boolean = false) {
         val prefs = SecureStore.prefs(context)
         val source = ScheduleRepository.source(context)
         val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 15))
@@ -209,7 +209,7 @@ object RefreshTimer {
             .build()
         workManager.enqueueUniqueWork(
             "power_schedule_refresh_timer",
-            ExistingWorkPolicy.REPLACE,
+            if (appendIfRunning) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE,
             timerRequest
         )
     }
@@ -228,7 +228,7 @@ class ScheduleRefreshWorker(
             }
             // Re-arm before network work. If the refresh worker is stopped or the
             // process is killed, the next polling attempt is already scheduled.
-            RefreshTimer.schedule(context)
+            RefreshTimer.schedule(context, appendIfRunning = true)
             val refreshRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInputData(workDataOf("automatic_update" to true))
                 .build()
