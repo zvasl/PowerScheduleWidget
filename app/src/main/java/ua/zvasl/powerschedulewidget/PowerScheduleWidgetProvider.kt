@@ -357,7 +357,7 @@ class ScheduleRefreshWorker(
         } else {
             val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInitialDelay(maxOf(nextDelay, 1000L), TimeUnit.MILLISECONDS)
-                .setInputData(workDataOf("automatic_update" to false))
+                .setInputData(workDataOf("automatic_update" to true))
                 .build()
             workManager.enqueueUniqueWork(
                 "power_schedule_boundary_refresh$suffix",
