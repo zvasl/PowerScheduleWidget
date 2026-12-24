@@ -222,13 +222,20 @@ class ScheduleRefreshWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (inputData.getBoolean("timer_trigger", false)) {
-            if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) return Result.success()
+            if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) {
+                RefreshTimer.cancel(context)
+                return Result.success()
+            }
+            // Re-arm before network work. If the refresh worker is stopped or the
+            // process is killed, the next polling attempt is already scheduled.
+            RefreshTimer.schedule(context)
             val refreshRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInputData(workDataOf("automatic_update" to true))
                 .build()
+            // Do not cancel an in-flight refresh when another timer fires.
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "power_schedule_refresh_execution",
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 refreshRequest
             )
             return Result.success()
@@ -397,9 +404,10 @@ class ScheduleRefreshWorker(
             val workManager = WorkManager.getInstance(context)
             workManager.cancelUniqueWork("power_schedule_refresh_timer")
             val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>().build()
+            // Keep any already-running automatic refresh; do not cancel its work.
             workManager.enqueueUniqueWork(
                 "power_schedule_refresh_execution",
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 request
             )
         }
