@@ -1,6 +1,12 @@
 package ua.zvasl.powerschedulewidget
 
 import android.appwidget.AppWidgetManager
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -189,7 +195,20 @@ object ScheduleChangeNotification {
  * actual refresh Worker, allowing every completed refresh to replace this timer.
  */
 object RefreshTimer {
+    private const val ACTION_REFRESH_ALARM = "ua.zvasl.powerschedulewidget.ACTION_REFRESH_ALARM"
+    private const val REQUEST_CODE = 7331
+
+    private fun pendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, RefreshAlarmReceiver::class.java).setAction(ACTION_REFRESH_ALARM)
+        return PendingIntent.getBroadcast(
+            context, REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     fun cancel(context: Context) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.cancel(pendingIntent(context))
         WorkManager.getInstance(context).cancelUniqueWork("power_schedule_refresh_timer")
         UpdateHistory.diagnostic(context, "ТАЙМЕР: скасовано")
     }
@@ -198,25 +217,52 @@ object RefreshTimer {
         val prefs = SecureStore.prefs(context)
         val source = ScheduleRepository.source(context)
         val minutes = prefs.getInt("${source}_refresh_minutes", prefs.getInt("refresh_minutes", 15))
-        val workManager = WorkManager.getInstance(context)
         if (!prefs.getBoolean("automatic_refresh_enabled", true) || minutes <= 0) {
             cancel(context)
-            workManager.cancelUniqueWork("power_schedule_refresh")
             return
         }
-        val timerRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
-            .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
-            .setInputData(workDataOf("timer_trigger" to true))
-            .build()
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val triggerAt = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+        val operation = pendingIntent(context)
+        val exactAllowed = Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
+        try {
+            if (exactAllowed) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
+            } else {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
+            }
+        } catch (_: SecurityException) {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, operation)
+        }
         UpdateHistory.diagnostic(
             context,
-            "ТАЙМЕР: заплановано на ~${java.time.LocalDateTime.now().plusMinutes(minutes.toLong())}; інтервал=${minutes}хв; append=$appendIfRunning; id=${timerRequest.id}"
+            "ТАЙМЕР: AlarmManager заплановано на ~${java.time.LocalDateTime.now().plusMinutes(minutes.toLong())}; інтервал=${minutes}хв; exact=${exactAllowed}"
         )
-        workManager.enqueueUniqueWork(
-            "power_schedule_refresh_timer",
-            if (appendIfRunning) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE,
-            timerRequest
-        )
+    }
+
+    fun onAlarm(context: Context) {
+        if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) return
+        // Arm the next wake-up immediately, so a killed process cannot break the chain.
+        schedule(context)
+        ScheduleRefreshWorker.runAutomatic(context)
+    }
+}
+
+class RefreshAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == "ua.zvasl.powerschedulewidget.ACTION_REFRESH_ALARM") {
+            UpdateHistory.diagnostic(context, "ТАЙМЕР: AlarmManager спрацював")
+            RefreshTimer.onAlarm(context)
+        }
+    }
+}
+
+class RefreshBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent?.action == "android.intent.action.MY_PACKAGE_REPLACED") {
+            RefreshTimer.schedule(context)
+        }
     }
 }
 
@@ -226,33 +272,7 @@ class ScheduleRefreshWorker(
 ) : androidx.work.CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        if (inputData.getBoolean("timer_trigger", false)) {
-            UpdateHistory.diagnostic(context, "ТАЙМЕР: спрацював; id=$id; спроба=$runAttemptCount")
-            if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) {
-                RefreshTimer.cancel(context)
-                return Result.success()
-            }
-            // Re-arm before network work. If the refresh worker is stopped or the
-            // process is killed, the next polling attempt is already scheduled.
-            RefreshTimer.schedule(context, appendIfRunning = true)
-            val refreshRequest = OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
-                .setInputData(workDataOf("automatic_update" to true))
-                .build()
-            // Do not cancel an in-flight refresh when another timer fires.
-            val existing = WorkManager.getInstance(context)
-                .getWorkInfosForUniqueWork("power_schedule_refresh_execution").get()
-            val active = existing.filter { !it.state.isFinished }
-            UpdateHistory.diagnostic(
-                context,
-                "ЗАПУСК ОНОВЛЕННЯ: перед enqueue активних завдань=${active.size}; стани=${existing.joinToString { it.state.name }}; новий id=${refreshRequest.id}; політика=KEEP"
-            )
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                "power_schedule_refresh_execution",
-                ExistingWorkPolicy.KEEP,
-                refreshRequest
-            )
-            return Result.success()
-        }
+        if (inputData.getBoolean("timer_trigger", false)) return Result.success()
         val prefs = SecureStore.prefs(context)
         if (inputData.getBoolean("automatic_update", false) && !prefs.getBoolean("automatic_refresh_enabled", true)) return Result.success()
         UpdateHistory.diagnostic(context, "WORKER: початок виконання; id=$id; automatic=${inputData.getBoolean("automatic_update", false)}; boundary=${inputData.getBoolean("boundary_update", false)}")
@@ -419,11 +439,19 @@ class ScheduleRefreshWorker(
         }
 
         fun runNow(context: Context) {
-            val workManager = WorkManager.getInstance(context)
-            workManager.cancelUniqueWork("power_schedule_refresh_timer")
             val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>().build()
-            // Keep any already-running automatic refresh; do not cancel its work.
-            workManager.enqueueUniqueWork(
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "power_schedule_refresh_execution",
+                ExistingWorkPolicy.KEEP,
+                request
+            )
+        }
+
+        fun runAutomatic(context: Context) {
+            val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+                .setInputData(workDataOf("automatic_update" to true))
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
                 "power_schedule_refresh_execution",
                 ExistingWorkPolicy.KEEP,
                 request
