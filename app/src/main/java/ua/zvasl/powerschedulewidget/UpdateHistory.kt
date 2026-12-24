@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 
 object UpdateHistory {
     private const val KEY = "update_history_v1"
-    private const val LIMIT = 60
+    private const val LIMIT = 200
     private val lock = Any()
     private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
@@ -39,6 +39,19 @@ object UpdateHistory {
             val lines = (old.lineSequence().filter { it.isNotBlank() } + sequenceOf(line))
                 .toList().takeLast(LIMIT)
             prefs.edit().putString(KEY, lines.joinToString("\n")).commit()
+        }
+    }
+
+
+    fun diagnostic(context: Context, detail: String) {
+        val cleanDetail = detail.replace('\\n', ' ').replace('\\r', ' ').trim().take(1200)
+        val line = "${LocalDateTime.now().format(formatter)} | ДІАГНОСТИКА | $cleanDetail"
+        synchronized(lock) {
+            val prefs = SecureStore.prefs(context)
+            val old = prefs.getString(KEY, "").orEmpty()
+            val lines = (old.lineSequence().filter { it.isNotBlank() } + sequenceOf(line))
+                .toList().takeLast(LIMIT)
+            prefs.edit().putString(KEY, lines.joinToString("\\n")).commit()
         }
     }
 
