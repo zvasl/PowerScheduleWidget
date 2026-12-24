@@ -2,6 +2,7 @@ package ua.zvasl.powerschedulewidget
 
 import android.content.Context
 import java.time.LocalDateTime
+import java.time.Duration
 import java.time.format.DateTimeFormatter
 
 object UpdateHistory {
@@ -26,6 +27,15 @@ object UpdateHistory {
         synchronized(lock) {
             val prefs = SecureStore.prefs(context)
             val old = prefs.getString(KEY, "").orEmpty()
+            val previous = old.lineSequence().filter { it.isNotBlank() }.lastOrNull()
+            if (previous != null) {
+                val sameEvent = previous.substringAfter(" | ") == line.substringAfter(" | ")
+                val previousTime = runCatching { LocalDateTime.parse(previous.substringBefore(" | "), formatter) }.getOrNull()
+                val currentTime = runCatching { LocalDateTime.parse(line.substringBefore(" | "), formatter) }.getOrNull()
+                val withinTwoSeconds = previousTime != null && currentTime != null &&
+                    kotlin.math.abs(Duration.between(previousTime, currentTime).seconds) <= 2
+                if (sameEvent && withinTwoSeconds) return
+            }
             val lines = (old.lineSequence().filter { it.isNotBlank() } + sequenceOf(line))
                 .toList().takeLast(LIMIT)
             prefs.edit().putString(KEY, lines.joinToString("\n")).commit()
