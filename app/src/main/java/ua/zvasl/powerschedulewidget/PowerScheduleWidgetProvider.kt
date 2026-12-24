@@ -191,6 +191,7 @@ object ScheduleChangeNotification {
 object RefreshTimer {
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork("power_schedule_refresh_timer")
+        UpdateHistory.diagnostic(context, "ТАЙМЕР: скасовано")
     }
 
     fun schedule(context: Context, appendIfRunning: Boolean = false) {
@@ -207,6 +208,10 @@ object RefreshTimer {
             .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
             .setInputData(workDataOf("timer_trigger" to true))
             .build()
+        UpdateHistory.diagnostic(
+            context,
+            "ТАЙМЕР: заплановано на ~${java.time.LocalDateTime.now().plusMinutes(minutes.toLong())}; інтервал=${minutes}хв; append=$appendIfRunning; id=${timerRequest.id}"
+        )
         workManager.enqueueUniqueWork(
             "power_schedule_refresh_timer",
             if (appendIfRunning) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE,
@@ -222,6 +227,7 @@ class ScheduleRefreshWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         if (inputData.getBoolean("timer_trigger", false)) {
+            UpdateHistory.diagnostic(context, "ТАЙМЕР: спрацював; id=$id; спроба=$runAttemptCount")
             if (!SecureStore.prefs(context).getBoolean("automatic_refresh_enabled", true)) {
                 RefreshTimer.cancel(context)
                 return Result.success()
@@ -233,6 +239,13 @@ class ScheduleRefreshWorker(
                 .setInputData(workDataOf("automatic_update" to true))
                 .build()
             // Do not cancel an in-flight refresh when another timer fires.
+            val existing = WorkManager.getInstance(context)
+                .getWorkInfosForUniqueWork("power_schedule_refresh_execution").get()
+            val active = existing.filter { !it.state.isFinished }
+            UpdateHistory.diagnostic(
+                context,
+                "ЗАПУСК ОНОВЛЕННЯ: перед enqueue активних завдань=${active.size}; стани=${existing.joinToString { it.state.name }}; новий id=${refreshRequest.id}; політика=KEEP"
+            )
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "power_schedule_refresh_execution",
                 ExistingWorkPolicy.KEEP,
@@ -242,6 +255,7 @@ class ScheduleRefreshWorker(
         }
         val prefs = SecureStore.prefs(context)
         if (inputData.getBoolean("automatic_update", false) && !prefs.getBoolean("automatic_refresh_enabled", true)) return Result.success()
+        UpdateHistory.diagnostic(context, "WORKER: початок виконання; id=$id; automatic=${inputData.getBoolean("automatic_update", false)}; boundary=${inputData.getBoolean("boundary_update", false)}")
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PowerScheduleWidgetProvider::class.java))
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
@@ -298,7 +312,9 @@ class ScheduleRefreshWorker(
                 else Result.success()
             } else {
                 val previous = ScheduleRepository.cached(context, design = design)
+                UpdateHistory.diagnostic(context, "API: початок запиту; id=$id")
                 val data = ScheduleRepository.fetch(context, design = design)
+                UpdateHistory.diagnostic(context, "API: запит успішний; id=$id")
                 if (!ScheduleRepository.isCurrentData(context, data)) {
                     Result.success()
                 } else {
