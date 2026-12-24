@@ -977,11 +977,14 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
+        // Any foreground/manual fetch restarts the five-minute countdown from completion.
+        RefreshTimer.cancel(this)
         executor.execute {
             try {
                 val data = ScheduleRepository.fetch(this)
                 if (!ScheduleRepository.isCurrentData(this, data)) return@execute
                 UpdateHistory.record(this, false, true, "Дані графіка успішно отримано")
+                RefreshTimer.schedule(this)
                 runOnUiThread {
                     if (!ScheduleRepository.isCurrentData(this, data)) return@runOnUiThread
                     currentData = data
@@ -992,6 +995,7 @@ class MainActivity : Activity() {
                 // Налаштування змінилися під час запиту: застарілу відповідь ігноруємо.
             } catch (e: Exception) {
                 UpdateHistory.record(this, false, false, UpdateHistory.errorText(e))
+                RefreshTimer.schedule(this)
                 runOnUiThread {
                     val cached = ScheduleRepository.cached(this)
                     if (cached != null) {
