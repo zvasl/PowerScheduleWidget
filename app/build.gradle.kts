@@ -31,14 +31,14 @@ android {
     // 0.10.23: persist a separate copyable log of automatic and manual refresh results.
     // 0.10.25: reset one independent five-minute timer after every manual or automatic refresh completion.
     // 0.10.26: separate manual/automatic refresh switches, support 0-minute disable and 15-minute default, deduplicate journal events.
-    // 0.10.28: re-arm the five-minute timer before network work and keep active refresh workers from being replaced.
+    // 0.10.28: re-arm the five-minute timer before network work and keep active refresh workers from being replaced.\n    // 0.10.30: route widget taps through direct Activity PendingIntents instead of custom broadcasts.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 124
-        versionName = "0.10.29"
+        versionCode = 125
+        versionName = "0.10.30"
     }
 
     signingConfigs {
