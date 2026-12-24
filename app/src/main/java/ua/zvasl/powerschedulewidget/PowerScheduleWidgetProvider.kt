@@ -33,8 +33,9 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                 else ScheduleRepository.cached(context)
             WidgetUpdater.renderOne(context, manager, id, cached, if (cached == null) "Завантажуємо перші дані…" else null)
         }
-        ScheduleRefreshWorker.enqueue(context)
-        ScheduleRefreshWorker.runNow(context)
+        // onUpdate may be called repeatedly by the launcher. Only render cached data here;
+        // first-widget initialization is handled once by onEnabled(), while explicit user
+        // refreshes and the AlarmManager timer own subsequent network requests.
     }
 
     override fun onAppWidgetOptionsChanged(
