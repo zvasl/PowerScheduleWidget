@@ -100,16 +100,19 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                         if (cached == null) "Завантажуємо перші дані…" else null
                     )
                 }
-                if (SecureStore.prefs(context).getBoolean("manual_refresh_enabled", true)) {
-                    ScheduleRefreshWorker.runNow(context)
+                val manualEnabled = SecureStore.prefs(context).getBoolean("manual_refresh_enabled", true)
+                UpdateHistory.diagnostic(context, "ACTION_REFRESH отримано; widget=$id; manual_enabled=$manualEnabled")
+                if (manualEnabled) {
+                    ScheduleRefreshWorker.runNow(context, "widget_action_refresh")
                 }
             }
         }
     }
 
     override fun onEnabled(context: Context) {
+        UpdateHistory.diagnostic(context, "WIDGET: onEnabled; перший віджет додано")
         ScheduleRefreshWorker.enqueue(context)
-        ScheduleRefreshWorker.runNow(context)
+        ScheduleRefreshWorker.runNow(context, "widget_on_enabled")
     }
 
     override fun onDisabled(context: Context) {
@@ -272,7 +275,7 @@ class ScheduleRefreshWorker(
         if (inputData.getBoolean("timer_trigger", false)) return Result.success()
         val prefs = SecureStore.prefs(context)
         if (inputData.getBoolean("automatic_update", false) && !prefs.getBoolean("automatic_refresh_enabled", true)) return Result.success()
-        UpdateHistory.diagnostic(context, "WORKER: початок виконання; id=$id; automatic=${inputData.getBoolean("automatic_update", false)}; boundary=${inputData.getBoolean("boundary_update", false)}")
+        UpdateHistory.diagnostic(context, "WORKER: початок виконання; id=$id; source=${inputData.getString("refresh_source") ?: if (inputData.getBoolean("automatic_update", false)) "alarm_timer" else "unspecified"}; automatic=${inputData.getBoolean("automatic_update", false)}; boundary=${inputData.getBoolean("boundary_update", false)}")
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(android.content.ComponentName(context, PowerScheduleWidgetProvider::class.java))
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
@@ -435,8 +438,11 @@ class ScheduleRefreshWorker(
             }
         }
 
-        fun runNow(context: Context) {
-            val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>().build()
+        fun runNow(context: Context, source: String = "unspecified") {
+            UpdateHistory.diagnostic(context, "WORKER: запит runNow; source=$source")
+            val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+                .setInputData(workDataOf("refresh_source" to source))
+                .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "power_schedule_refresh_execution",
                 ExistingWorkPolicy.KEEP,
