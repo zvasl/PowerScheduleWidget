@@ -267,7 +267,9 @@ class ScheduleRefreshWorker(
                     val queue = WidgetUpdater.widgetQueue(context, id)
                     try {
                         val previous = ScheduleRepository.cached(context, queue, design)
+                        UpdateHistory.diagnostic(context, "API: початок запиту; worker=$id; віджет=$id; черга=$queue")
                         val data = ScheduleRepository.fetch(context, queue, design)
+                        UpdateHistory.diagnostic(context, "API: запит успішний; worker=$id; віджет=$id; черга=$queue")
                         if (prefs.getBoolean("per_widget_queue_enabled", false) &&
                             ScheduleRepository.activeDesign(context) == design &&
                             WidgetUpdater.widgetQueue(context, id) == queue) {
