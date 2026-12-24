@@ -276,7 +276,7 @@ class ScheduleRefreshWorker(
                         retryNeeded = true
                     }
                 }
-                RefreshTimer.schedule(context)
+                if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
                 if (!retryNeeded) {
                     UpdateHistory.record(
                         context,
@@ -309,12 +309,12 @@ class ScheduleRefreshWorker(
                         true,
                         "Дані графіка успішно отримано"
                     )
-                    RefreshTimer.schedule(context)
+                    if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
                     Result.success()
                 }
             }
         } catch (_: StaleScheduleRequestException) {
-            RefreshTimer.schedule(context)
+            if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
             Result.success()
         } catch (e: Exception) {
             UpdateHistory.record(
@@ -331,7 +331,7 @@ class ScheduleRefreshWorker(
                 WidgetUpdater.render(context, null, detail.ifBlank { "Не вдалося оновити графік" })
             }
             // Restart the five-minute timer after every completed attempt, including errors.
-            RefreshTimer.schedule(context)
+            if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
             if (inputData.getBoolean("automatic_update", false)) Result.success() else Result.retry()
         }
     }
@@ -357,7 +357,9 @@ class ScheduleRefreshWorker(
         } else {
             val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
                 .setInitialDelay(maxOf(nextDelay, 1000L), TimeUnit.MILLISECONDS)
-                .setInputData(workDataOf("automatic_update" to true))
+                // A schedule-boundary check is separate from the five-minute polling cycle.
+                // It must not reset the regular automatic timer.
+                .setInputData(workDataOf("automatic_update" to false, "boundary_update" to true))
                 .build()
             workManager.enqueueUniqueWork(
                 "power_schedule_boundary_refresh$suffix",
