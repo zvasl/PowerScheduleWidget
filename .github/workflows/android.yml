@@ -1,4 +1,4 @@
-name: Android APK - PowerScheduleWidget 0.10.37 (interval-controlled automatic refresh)
+name: Android APK - PowerScheduleWidget 0.10.38 (interval-controlled automatic refresh)
 # Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
 
 on:
@@ -42,12 +42,12 @@ jobs:
           test -n "$SIGNING_KEY_PASSWORD"
           gradle --no-daemon assembleDebug
       - name: Name APK for installation
-        run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/PowerScheduleWidget 0.10.37.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/PowerScheduleWidget 0.10.38.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PowerScheduleWidget 0.10.37
-          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.37.apk
+          name: PowerScheduleWidget 0.10.38
+          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.38.apk
           if-no-files-found: error
 
 # 0.10.32: build diagnostic refresh-tracing APK.
