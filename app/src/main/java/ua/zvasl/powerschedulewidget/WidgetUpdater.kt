@@ -70,9 +70,6 @@ object WidgetUpdater {
             else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
-        val widgetSizeScale = scalePrefs.getInt("${scalePrefix}_scale_widget_size", 100).coerceIn(25, 200) / 100f
-        views.setFloat(R.id.widget_root, "setScaleX", widgetSizeScale)
-        views.setFloat(R.id.widget_root, "setScaleY", widgetSizeScale)
         val adapterIntervals = when {
             data == null -> emptyList()
             tomorrow && !data.tomorrowPublished -> emptyList()
@@ -248,6 +245,8 @@ object WidgetUpdater {
                     "Відключень немає"
                 }
                 views.setTextViewText(R.id.widget_intervals, emptyMessage)
+                val emptyMessageScale = if (tomorrow && emptyMessage == "Відключень за графіком немає") scale("scale_no_outages_text") else scale("scale_intervals")
+                views.setTextViewTextSize(R.id.widget_intervals, android.util.TypedValue.COMPLEX_UNIT_SP, intervalsBase * emptyMessageScale)
                 views.setViewVisibility(R.id.widget_intervals, if (showSpecialMessage) View.GONE else View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_intervals, View.GONE)
