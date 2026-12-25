@@ -245,19 +245,20 @@
                     android:cacheColorHint="#00000000"
                     android:background="@android:color/transparent"
                     android:overScrollMode="never" />
+                <TextView
+                    android:id="@+id/widget_intervals"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:textStyle="bold"
+                    android:text="Відключень немає"
+                    android:textColor="#FFB8BBC2"
+                    android:textSize="9sp"
+                    android:visibility="gone" />
             </LinearLayout>
-            <TextView
-                android:id="@+id/widget_intervals"
-                android:layout_width="match_parent"
-                android:layout_height="88dp"
-                android:gravity="center"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
-                android:textStyle="bold"
-                android:text="Відключень немає"
-                android:textColor="#FFB8BBC2"
-                android:textSize="9sp"
-                android:visibility="gone" />
             <TextView
                 android:id="@+id/widget_special_message"
                 android:layout_width="match_parent"
