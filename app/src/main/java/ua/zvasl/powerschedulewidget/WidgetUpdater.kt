@@ -198,7 +198,7 @@ object WidgetUpdater {
             views.setTextViewText(R.id.widget_status_subtitle, error ?: "Відкрийте застосунок для перевірки")
             views.setTextViewText(R.id.widget_status_icon, "!")
             views.setInt(R.id.widget_status_icon, "setBackgroundResource", statusCircleYellowDrawable)
-            views.setViewVisibility(R.id.widget_interval_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_interval_list, View.GONE)
             views.setViewVisibility(R.id.widget_more_intervals, View.GONE)
             views.setViewVisibility(R.id.widget_intervals, View.VISIBLE)
             views.setTextViewText(R.id.widget_intervals, "Оновіть дані в застосунку.")
@@ -229,7 +229,7 @@ object WidgetUpdater {
             val sourceIntervals = if (tomorrow) data.tomorrowIntervals else data.todayIntervals
             val intervals = adapterIntervals
             val showIntervals = !tomorrow || data.tomorrowPublished
-            views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_interval_list, if (showSpecialMessage || intervals.isEmpty()) View.GONE else View.VISIBLE)
             val totalIntervalsText = "Всього ${intervals.size} відключень"
             val hintText = if (intervals.size >= 3) "Свайпни! $totalIntervalsText" else totalIntervalsText
             views.setTextViewText(R.id.widget_more_intervals, hintText)
