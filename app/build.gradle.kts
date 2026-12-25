@@ -40,8 +40,8 @@ android {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 133
-        versionName = "0.10.38"
+        versionCode = 134
+        versionName = "0.10.39"
     }
 
     signingConfigs {
