@@ -70,6 +70,9 @@ object WidgetUpdater {
             else -> R.layout.widget_schedule
         }
         val views = RemoteViews(context.packageName, widgetLayout)
+        val widgetSizeScale = scalePrefs.getInt("${scalePrefix}_scale_widget_size", 100).coerceIn(25, 200) / 100f
+        views.setFloat(R.id.widget_root, "setScaleX", widgetSizeScale)
+        views.setFloat(R.id.widget_root, "setScaleY", widgetSizeScale)
         val adapterIntervals = when {
             data == null -> emptyList()
             tomorrow && !data.tomorrowPublished -> emptyList()
