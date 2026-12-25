@@ -257,7 +257,7 @@
                     android:textStyle="bold"
                     android:text="Відключень немає"
                     android:textColor="#FFB8BBC2"
-                    android:textSize="9sp"
+                    android:textSize="15sp"
                     android:visibility="gone" />
             </LinearLayout>
             <TextView
