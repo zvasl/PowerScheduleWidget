@@ -34,13 +34,14 @@ android {
     // 0.10.28: re-arm the five-minute timer before network work and keep active refresh workers from being replaced.\n    // 0.10.30: route widget taps through direct Activity PendingIntents instead of custom broadcasts.
     // 0.10.31: restore direct AppWidgetProvider broadcasts for responsive day switching.
     // 0.10.35: stop refresh-on-resume timer resets and log the exact source of manual worker launches.
+    // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 131
-        versionName = "0.10.36"
+        versionCode = 132
+        versionName = "0.10.37"
     }
 
     signingConfigs {
