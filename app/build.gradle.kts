@@ -36,13 +36,14 @@ android {
     // 0.10.35: stop refresh-on-resume timer resets and log the exact source of manual worker launches.
     // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer and the APK is version-named.
     // 0.10.40: place the empty-schedule label inside the outage-hours viewport and hide the empty list.
+    // 0.10.41: add independent whole-widget size scaling to each design profile.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 135
-        versionName = "0.10.40"
+        versionCode = 136
+        versionName = "0.10.41"
     }
 
     signingConfigs {
