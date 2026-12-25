@@ -721,7 +721,7 @@ class MainActivity : Activity() {
         val prefs = SecureStore.prefs(this)
         val keys = listOf(
             "scale_all", "scale_title", "scale_tabs", "scale_date", "scale_status",
-            "scale_status_icon", "scale_intervals", "scale_region", "scale_queue", "scale_widget_size",
+            "scale_status_icon", "scale_intervals", "scale_region", "scale_queue", "scale_no_outages_text",
             "scale_status_subtitle", "scale_no_outages", "scale_unpublished",
             "scale_total_count", "scale_scroll_arrow", "scale_updated",
             "scale_disclaimer", "scale_refresh_button", "scale_refresh_icon",
@@ -816,6 +816,7 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_status_icon", "Іконка стану світла"),
             ScaleControl("${scalePrefix}_scale_intervals", "Години відключень"),
             ScaleControl("${scalePrefix}_scale_no_outages", "Повідомлення про відсутність відключень"),
+            ScaleControl("${scalePrefix}_scale_no_outages_text", "Текст «Відключень за графіком немає»"),
             ScaleControl("${scalePrefix}_scale_unpublished", "Повідомлення про неопублікований графік"),
             ScaleControl("${scalePrefix}_scale_total_count", "Лічильник і підказка «Свайпни!»"),
             ScaleControl("${scalePrefix}_scale_scroll_arrow", "Стрілка прокручування"),
@@ -825,35 +826,6 @@ class MainActivity : Activity() {
             ScaleControl("${scalePrefix}_scale_refresh_icon", "Іконка оновлення"),
             ScaleControl("${scalePrefix}_scale_settings_icon", "Іконка налаштувань")
         )
-
-        content.addView(label("Розмір усього віджета", 16f, Color.WHITE).apply {
-            setPadding(0, dp(12), 0, dp(3))
-        })
-        content.addView(label("Змінює розмір усього віджета цілком, не змінюючи окремі налаштування тексту та іконок.", 12f, 0xFFB8BBC2.toInt()))
-        val widgetSizeValue = label("${prefs.getInt("${scalePrefix}_scale_widget_size", 100)}%", 13f, 0xFFFFD166.toInt())
-        val widgetSizeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(label("Масштаб віджета", 14f, Color.WHITE), LinearLayout.LayoutParams(0, dp(30), 1f))
-            addView(widgetSizeValue, LinearLayout.LayoutParams(dp(48), dp(30)))
-        }
-        content.addView(widgetSizeRow)
-        val widgetSizeSeek = SeekBar(this).apply {
-            max = 175
-            progress = prefs.getInt("${scalePrefix}_scale_widget_size", 100).coerceIn(25, 200) - 25
-            contentDescription = "Розмір усього віджета"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    widgetSizeValue.text = "${progress + 25}%"
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar) {
-                    prefs.edit().putInt("${scalePrefix}_scale_widget_size", seekBar.progress + 25).apply()
-                    WidgetUpdater.render(this@MainActivity, ScheduleRepository.cached(this@MainActivity))
-                }
-            })
-        }
-        content.addView(widgetSizeSeek, LinearLayout.LayoutParams(-1, dp(30)))
 
         content.addView(label("Масштаб елементів", 18f, Color.WHITE).apply {
             setPadding(0, dp(14), 0, dp(4))
@@ -956,10 +928,7 @@ class MainActivity : Activity() {
                     .setMessage("Ви точно хочете скинути ці налаштування?")
                     .setPositiveButton("Так") { _, _ ->
                         val editor = prefs.edit().putInt("${scalePrefix}_scale_all", 100)
-                            .putInt("${scalePrefix}_scale_widget_size", 100)
                         controls.forEach { editor.putInt(it.key, 100) }
-                        widgetSizeSeek.progress = 75
-                        widgetSizeValue.text = "100%"
                         editor.apply()
                         globalSeek.progress = 75
                         globalValue.text = "100%"
