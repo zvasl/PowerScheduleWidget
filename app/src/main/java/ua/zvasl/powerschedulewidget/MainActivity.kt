@@ -281,16 +281,6 @@ class MainActivity : Activity() {
                 }
             }, LinearLayout.LayoutParams(-1, dp(46)))
         }
-        val automaticRefreshSwitch = Switch(this).apply {
-            text = "Автоматичне оновлення"
-            setTextColor(Color.WHITE)
-            isChecked = prefs.getBoolean("automatic_refresh_enabled", true)
-        }
-        content.addView(automaticRefreshSwitch, LinearLayout.LayoutParams(-1, dp(48)))
-        automaticRefreshSwitch.setOnCheckedChangeListener { _, enabled ->
-            prefs.edit().putBoolean("automatic_refresh_enabled", enabled).apply()
-            ScheduleRefreshWorker.enqueue(this)
-        }
         val manualRefreshSwitch = Switch(this).apply {
             text = "Ручне оновлення"
             setTextColor(Color.WHITE)
@@ -391,7 +381,9 @@ class MainActivity : Activity() {
         val savedPowerOnQueue = prefs.getString("poweron_queue_id", "3.1") ?: "3.1"
         powerOnQueueSpinner.setSelection(powerOnQueues.indexOf(savedPowerOnQueue).coerceAtLeast(0))
         val selectedDesignSource = if (testMode) ScheduleRepository.source(this, scaleDesign) else "poweron"
-        intervalSpinner.setSelection(listOf(0, 5, 15, 30, 60, 120).indexOf(prefs.getInt("${selectedDesignSource}_refresh_minutes", 15)).coerceAtLeast(0))
+        val initialRefreshMinutes = prefs.getInt("${selectedDesignSource}_refresh_minutes", 15)
+        prefs.edit().putBoolean("automatic_refresh_enabled", initialRefreshMinutes > 0).apply()
+        intervalSpinner.setSelection(listOf(0, 5, 15, 30, 60, 120).indexOf(initialRefreshMinutes).coerceAtLeast(0))
         sourceSpinner.setSelection(if (testMode && selectedDesignSource == "poweron") 1 else 0)
         fun updateSourcePanels() {
             val powerOn = !testMode || sourceSpinner.selectedItemPosition == 1
@@ -1005,6 +997,8 @@ class MainActivity : Activity() {
             // Do not overwrite Lapka's hidden refresh interval or its source profile.
             editor.putInt("poweron_refresh_minutes", mins)
         }
+        // The selected interval is the single source of truth for automatic refresh.
+        editor.putBoolean("automatic_refresh_enabled", mins > 0)
         editor.putString("poweron_queue_id", selectedPowerOnQueue)
         editor.apply()
         currentData = null
