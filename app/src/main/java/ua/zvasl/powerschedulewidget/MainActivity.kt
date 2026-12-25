@@ -57,6 +57,7 @@ private object LapkaTestSession {
     }
 }
 
+// 0.10.42: dedicated scale control changes only the schedule no-outages message.
 class MainActivity : Activity() {
     private var versionTapCount = 0
     private val versionTapHandler = Handler(Looper.getMainLooper())
