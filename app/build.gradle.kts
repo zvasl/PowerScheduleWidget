@@ -35,14 +35,14 @@ android {
     // 0.10.31: restore direct AppWidgetProvider broadcasts for responsive day switching.
     // 0.10.35: stop refresh-on-resume timer resets and log the exact source of manual worker launches.
     // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer and the APK is version-named.
-    // 0.10.43: separate copy of the verified 0.10.38 baseline; only version metadata is advanced.
+    // 0.10.44: add dedicated tomorrow-publication messages and six matching voice variants; preserve other notifications.
     // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 138
-        versionName = "0.10.43"
+        versionCode = 139
+        versionName = "0.10.44"
     }
 
     signingConfigs {
