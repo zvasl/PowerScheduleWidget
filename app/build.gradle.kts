@@ -74,12 +74,13 @@ android {
     // 0.10.46: make day-tab switching immediate; skip forced list refresh and delayed auto-scroll.
     // 0.10.47: restore direct AppWidgetProvider broadcast handling; remove the background tap executor.
     // 0.10.48: persist timings and errors for widget-tab broadcasts after app removal from recents.
+    // 0.10.49: trace process, Activity, widget receiver, RemoteViews service and adapter lifecycle timestamps.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 143
-        versionName = "0.10.48"
+        versionCode = 144
+        versionName = "0.10.49"
     }
 
     signingConfigs {
