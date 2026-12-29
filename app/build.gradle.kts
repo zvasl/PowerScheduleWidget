@@ -71,12 +71,13 @@ android {
     // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer and the APK is version-named.
     // 0.10.44: add dedicated tomorrow-publication messages and six matching voice variants; preserve other notifications.
     // 0.10.45: process widget tap broadcasts and RemoteViews updates off the main thread.
+    // 0.10.46: make day-tab switching immediate; skip forced list refresh and delayed auto-scroll.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 140
-        versionName = "0.10.45"
+        versionCode = 141
+        versionName = "0.10.46"
     }
 
     signingConfigs {
