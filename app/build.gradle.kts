@@ -10,21 +10,27 @@ val prepareTomorrowVoiceResources = tasks.register<Copy>("prepareTomorrowVoiceRe
         exclude("raw/ElevenLabs*.mp3")
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T20_50_13_Leonid Drapei - Wise, Calm Teacher_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_male_1_tomorrow_outages.mp3" }
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T20_59_22_Anton - Unusual, Pleasant and Mysterious_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_male_1_tomorrow_no_outages.mp3" }
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T21_07_20_Evgeniy Shevchenko - Vibrant & Rich_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_male_2_tomorrow_no_outages.mp3" }
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T21_10_56_Anna Stepanenko - Bright and Distinct_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_female_tomorrow_no_outages.mp3" }
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T21_13_19_Anna Stepanenko - Bright and Distinct_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_female_tomorrow_outages.mp3" }
     }
     from("src/main/res/raw/ElevenLabs_2026-12-29T21_15_30_Evgeniy Shevchenko - Vibrant & Rich_pvc_s50_sim75_v4.mp3") {
+        into("raw")
         rename { "voice_male_2_tomorrow_outages.mp3" }
     }
     into(layout.buildDirectory.dir("generated/tomorrowVoiceRes"))
