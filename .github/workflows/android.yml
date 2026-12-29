@@ -46,9 +46,9 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PowerScheduleWidget 0.10.48
-          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.48.apk
+          name: PowerScheduleWidget 0.10.49
+          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.49.apk
           if-no-files-found: error
 
-# 0.10.48: build widget-tab tracing APK.
+# 0.10.49: build process and widget lifecycle diagnostics APK.
 # 0.9.26: hide only the “Свайпни!” prefix when fewer than three intervals are present; keep all other UI unchanged.
