@@ -60,18 +60,50 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
+            WidgetUpdater.ACTION_TODAY, WidgetUpdater.ACTION_TOMORROW, WidgetUpdater.ACTION_REFRESH -> {
+                // AppWidgetProvider receives broadcasts on the main thread. Rendering RemoteViews
+                // and refreshing the remote list can involve Binder work with the launcher, so
+                // keep that work off the receiver's main thread.
+                val pendingResult = goAsync()
+                val appContext = context.applicationContext
+                val actionIntent = Intent(intent)
+                actionExecutor.execute {
+                    try {
+                        handleWidgetAction(appContext, actionIntent)
+                    } catch (e: Exception) {
+                        runCatching {
+                            UpdateHistory.diagnostic(
+                                appContext,
+                                "WIDGET ACTION: помилка обробки ${actionIntent.action}: ${e.message ?: e.javaClass.simpleName}"
+                            )
+                        }
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun handleWidgetAction(context: Context, intent: Intent) {
+        when (intent.action) {
             WidgetUpdater.ACTION_TODAY, WidgetUpdater.ACTION_TOMORROW -> {
-                val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                val id = intent.getIntExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID
+                )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                     SecureStore.prefs(context).edit()
                         .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
                         .apply()
 
-                    // Негайно показуємо вибрану вкладку з кешу, не чекаючи мережі.
                     val manager = AppWidgetManager.getInstance(context)
                     val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
-                    val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
-                        else ScheduleRepository.cached(context)
+                    val cached = if (perWidget) {
+                        ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
+                    } else {
+                        ScheduleRepository.cached(context)
+                    }
                     WidgetUpdater.renderOne(
                         context,
                         manager,
@@ -79,7 +111,6 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                         cached,
                         if (cached == null) "Завантажуємо перші дані…" else null
                     )
-                    // Перемикання дня не запускає мережеве оновлення.
                 }
             }
             WidgetUpdater.ACTION_REFRESH -> {
@@ -88,10 +119,12 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                     AppWidgetManager.INVALID_APPWIDGET_ID
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    // Reset the list immediately from cache; the worker will replace it with fresh API data.
                     val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
-                    val cached = if (perWidget) ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
-                        else ScheduleRepository.cached(context)
+                    val cached = if (perWidget) {
+                        ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
+                    } else {
+                        ScheduleRepository.cached(context)
+                    }
                     WidgetUpdater.renderOne(
                         context,
                         AppWidgetManager.getInstance(context),
@@ -101,11 +134,20 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                     )
                 }
                 val manualEnabled = SecureStore.prefs(context).getBoolean("manual_refresh_enabled", true)
-                UpdateHistory.diagnostic(context, "ACTION_REFRESH отримано; widget=$id; manual_enabled=$manualEnabled")
+                UpdateHistory.diagnostic(
+                    context,
+                    "ACTION_REFRESH отримано; widget=$id; manual_enabled=$manualEnabled"
+                )
                 if (manualEnabled) {
                     ScheduleRefreshWorker.runNow(context, "widget_action_refresh")
                 }
             }
+        }
+    }
+
+    companion object {
+        private val actionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "widget-actions").apply { isDaemon = true }
         }
     }
 
