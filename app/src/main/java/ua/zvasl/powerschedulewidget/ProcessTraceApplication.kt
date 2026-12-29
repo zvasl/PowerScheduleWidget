@@ -28,13 +28,7 @@ class ProcessTraceApplication : Application(), Application.ActivityLifecycleCall
     }
 
     private fun trace(event: String, detail: String) {
-        val wall = LocalDateTime.now().format(formatter)
-        val elapsed = SystemClock.elapsedRealtime()
-        val line = "LIFECYCLE_TRACE $event; wall=$wall; elapsed_ms=$elapsed; pid=${Process.myPid()}; thread=${Thread.currentThread().name}; active_activities=${startedActivities.get()}; $detail"
-        Log.i("PowerScheduleTrace", line)
-        logger.execute {
-            runCatching { UpdateHistory.diagnostic(applicationContext, line) }
-        }
+        WidgetTrace.log(applicationContext, "LIFECYCLE_$event", "active_activities=${startedActivities.get()}; $detail")
     }
 
     override fun onActivityCreated(activity: Activity, state: Bundle?) =
@@ -70,5 +64,20 @@ class ProcessTraceApplication : Application(), Application.ActivityLifecycleCall
     override fun onLowMemory() {
         super.onLowMemory()
         trace("PROCESS_LOW_MEMORY", "system reported low memory")
+    }
+}
+
+
+/** Shared asynchronous timestamp logger for process and widget-host boundary tracing. */
+object WidgetTrace {
+    private val writer = Executors.newSingleThreadExecutor()
+    private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
+
+    fun log(context: android.content.Context, event: String, detail: String) {
+        val wall = LocalDateTime.now().format(formatter)
+        val elapsed = SystemClock.elapsedRealtime()
+        val line = "TRACE $event; wall=$wall; elapsed_ms=$elapsed; pid=${Process.myPid()}; thread=${Thread.currentThread().name}; $detail"
+        Log.i("PowerScheduleTrace", line)
+        writer.execute { runCatching { UpdateHistory.diagnostic(context.applicationContext, line) } }
     }
 }
