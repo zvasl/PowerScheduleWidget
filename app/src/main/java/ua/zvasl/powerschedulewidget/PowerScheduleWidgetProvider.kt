@@ -16,6 +16,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import android.appwidget.AppWidgetProvider
 import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -58,38 +60,64 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        val isTabAction = action == WidgetUpdater.ACTION_TODAY || action == WidgetUpdater.ACTION_TOMORROW
+        val startedAt = SystemClock.elapsedRealtime()
+        val widgetId = intent.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        )
+        if (isTabAction) {
+            UpdateHistory.diagnostic(
+                context,
+                "TAB_TRACE START: action=$action; widget=$widgetId; pid=${Process.myPid()}; thread=${Thread.currentThread().name}"
+            )
+        }
         super.onReceive(context, intent)
-        when (intent.action) {
+        when (action) {
             WidgetUpdater.ACTION_TODAY, WidgetUpdater.ACTION_TOMORROW -> {
-                val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-                if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    SecureStore.prefs(context).edit()
-                        .putBoolean("widget_${id}_tomorrow", intent.action == WidgetUpdater.ACTION_TOMORROW)
-                        .apply()
+                if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                    val cacheStartedAt = SystemClock.elapsedRealtime()
+                    try {
+                        SecureStore.prefs(context).edit()
+                            .putBoolean("widget_${widgetId}_tomorrow", action == WidgetUpdater.ACTION_TOMORROW)
+                            .apply()
 
-                    // Показуємо вибрану вкладку без запуску мережевого запиту.
-                    val manager = AppWidgetManager.getInstance(context)
-                    val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
-                    val cached = if (perWidget) {
-                        ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, id))
-                    } else {
-                        ScheduleRepository.cached(context)
+                        // Перемикання вкладки працює лише з локальним кешем, без мережевого запиту.
+                        val manager = AppWidgetManager.getInstance(context)
+                        val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
+                        val cached = if (perWidget) {
+                            ScheduleRepository.cached(context, WidgetUpdater.widgetQueue(context, widgetId))
+                        } else {
+                            ScheduleRepository.cached(context)
+                        }
+                        val cacheMs = SystemClock.elapsedRealtime() - cacheStartedAt
+                        val renderStartedAt = SystemClock.elapsedRealtime()
+                        WidgetUpdater.renderOne(
+                            context,
+                            manager,
+                            widgetId,
+                            cached,
+                            if (cached == null) "Завантажуємо перші дані…" else null,
+                            fastTabSwitch = true
+                        )
+                        val renderMs = SystemClock.elapsedRealtime() - renderStartedAt
+                        UpdateHistory.diagnostic(
+                            context,
+                            "TAB_TRACE DONE: action=$action; widget=$widgetId; cache=${if (cached == null) "EMPTY" else "OK"}; cache_ms=$cacheMs; render_ms=$renderMs; total_ms=${SystemClock.elapsedRealtime() - startedAt}; pid=${Process.myPid()}"
+                        )
+                    } catch (e: Exception) {
+                        UpdateHistory.diagnostic(
+                            context,
+                            "TAB_TRACE ERROR: action=$action; widget=$widgetId; elapsed_ms=${SystemClock.elapsedRealtime() - startedAt}; error=${UpdateHistory.errorText(e)}"
+                        )
                     }
-                    WidgetUpdater.renderOne(
-                        context,
-                        manager,
-                        id,
-                        cached,
-                        if (cached == null) "Завантажуємо перші дані…" else null,
-                        fastTabSwitch = true
-                    )
+                } else {
+                    UpdateHistory.diagnostic(context, "TAB_TRACE INVALID_WIDGET: action=$action; widget=$widgetId")
                 }
             }
             WidgetUpdater.ACTION_REFRESH -> {
-                val id = intent.getIntExtra(
-                    AppWidgetManager.EXTRA_APPWIDGET_ID,
-                    AppWidgetManager.INVALID_APPWIDGET_ID
-                )
+                val id = widgetId
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                     val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
                     val cached = if (perWidget) {
