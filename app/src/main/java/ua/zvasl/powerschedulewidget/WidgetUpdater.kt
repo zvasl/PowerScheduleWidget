@@ -47,7 +47,14 @@ object WidgetUpdater {
         return prefs.getString("widget_${id}_queue", global ?: "3.1") ?: (global ?: "3.1")
     }
 
-    fun renderOne(context: Context, manager: AppWidgetManager, id: Int, dataInput: ScheduleData?, error: String? = null) {
+    fun renderOne(
+        context: Context,
+        manager: AppWidgetManager,
+        id: Int,
+        dataInput: ScheduleData?,
+        error: String? = null,
+        fastTabSwitch: Boolean = false
+    ) {
         val prefs = SecureStore.prefs(context)
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
         val selectedWidgetQueue = if (perWidget) widgetQueue(context, id) else null
@@ -267,13 +274,19 @@ object WidgetUpdater {
         // Keep the adapter instance stable. Refresh its data first, then submit the
         // new RemoteViews containing the target position. Recreating the adapter on
         // every refresh loses the ListView's forward/backward scroll state.
-        manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+        // A day switch changes the adapter URI (today/tomorrow), so Android creates
+        // or reuses the matching cached factory. Do not force a synchronous dataset
+        // refresh or run the delayed auto-scroll animation on this latency-sensitive path.
+        // Normal refreshes still invalidate the adapter after submitting the new RemoteViews.
         manager.updateAppWidget(id, views)
+        if (!fastTabSwitch) {
+            manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
+        }
 
         // Force a real movement before returning to the desired first-visible row.
         // smoothScrollToPosition(target) alone may do nothing when target is already
         // inside the two-row viewport.
-        if (scrollTarget != null && adapterIntervals.size > 1) {
+        if (!fastTabSwitch && scrollTarget != null && adapterIntervals.size > 1) {
             val lastPosition = adapterIntervals.lastIndex
             val moveToEnd = Runnable {
                 val endViews = RemoteViews(context.packageName, widgetLayout).apply {
