@@ -3,6 +3,29 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val prepareTomorrowVoiceResources = tasks.register<Copy>("prepareTomorrowVoiceResources") {
+    val rawDir = "src/main/res/raw"
+    from("$rawDir/ElevenLabs_2026-12-29T20_50_13_Leonid Drapei - Wise, Calm Teacher_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_male_1_tomorrow_outages.mp3" }
+    }
+    from("$rawDir/ElevenLabs_2026-12-29T20_59_22_Anton - Unusual, Pleasant and Mysterious_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_male_1_tomorrow_no_outages.mp3" }
+    }
+    from("$rawDir/ElevenLabs_2026-12-29T21_07_20_Evgeniy Shevchenko - Vibrant & Rich_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_male_2_tomorrow_no_outages.mp3" }
+    }
+    from("$rawDir/ElevenLabs_2026-12-29T21_10_56_Anna Stepanenko - Bright and Distinct_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_female_tomorrow_no_outages.mp3" }
+    }
+    from("$rawDir/ElevenLabs_2026-12-29T21_13_19_Anna Stepanenko - Bright and Distinct_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_female_tomorrow_outages.mp3" }
+    }
+    from("$rawDir/ElevenLabs_2026-12-29T21_15_30_Evgeniy Shevchenko - Vibrant & Rich_pvc_s50_sim75_v4.mp3") {
+        rename { "voice_male_2_tomorrow_outages.mp3" }
+    }
+    into(layout.buildDirectory.dir("generated/tomorrowVoiceRes/raw"))
+}
+
 android {
     namespace = "ua.zvasl.powerschedulewidget"
     compileSdk = 35
@@ -31,12 +54,12 @@ android {
     // 0.10.23: persist a separate copyable log of automatic and manual refresh results.
     // 0.10.25: reset one independent five-minute timer after every manual or automatic refresh completion.
     // 0.10.26: separate manual/automatic refresh switches, support 0-minute disable and 15-minute default, deduplicate journal events.
-    // 0.10.28: re-arm the five-minute timer before network work and keep active refresh workers from being replaced.\n    // 0.10.30: route widget taps through direct Activity PendingIntents instead of custom broadcasts.
+    // 0.10.28: re-arm the five-minute timer before network work and keep active refresh workers from being replaced.
+    // 0.10.30: route widget taps through direct Activity PendingIntents instead of custom broadcasts.
     // 0.10.31: restore direct AppWidgetProvider broadcasts for responsive day switching.
     // 0.10.35: stop refresh-on-resume timer resets and log the exact source of manual worker launches.
     // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer and the APK is version-named.
     // 0.10.44: add dedicated tomorrow-publication messages and six matching voice variants; preserve other notifications.
-    // 0.9.25: match swipe hint font size to date and add a red vertical marker.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
@@ -58,6 +81,15 @@ android {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("stable")
         }
+    }
+
+    sourceSets.getByName("main").res.apply {
+        exclude("raw/ElevenLabs*.mp3")
+        srcDir(layout.buildDirectory.dir("generated/tomorrowVoiceRes"))
+    }
+
+    tasks.named("preBuild").configure {
+        dependsOn(prepareTomorrowVoiceResources)
     }
 
     compileOptions {
