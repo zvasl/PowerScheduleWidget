@@ -146,6 +146,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        // Serialize widget actions so rapid taps cannot apply stale RemoteViews out of order.
         private val actionExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "widget-actions").apply { isDaemon = true }
         }
