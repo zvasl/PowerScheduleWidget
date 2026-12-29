@@ -55,6 +55,8 @@ object WidgetUpdater {
         error: String? = null,
         fastTabSwitch: Boolean = false
     ) {
+        val traceStarted = android.os.SystemClock.elapsedRealtime()
+        WidgetTrace.log(context, "WIDGET_RENDER_BEGIN", "widget=$id; fast_tab=$fastTabSwitch")
         val prefs = SecureStore.prefs(context)
         val perWidget = prefs.getBoolean("per_widget_queue_enabled", false)
         val selectedWidgetQueue = if (perWidget) widgetQueue(context, id) else null
@@ -279,6 +281,7 @@ object WidgetUpdater {
         // refresh or run the delayed auto-scroll animation on this latency-sensitive path.
         // Normal refreshes still invalidate the adapter after submitting the new RemoteViews.
         manager.updateAppWidget(id, views)
+        WidgetTrace.log(context, "WIDGET_REMOTE_VIEWS_SUBMITTED", "widget=$id; fast_tab=$fastTabSwitch; elapsed_ms=${android.os.SystemClock.elapsedRealtime() - traceStarted}")
         if (!fastTabSwitch) {
             manager.notifyAppWidgetViewDataChanged(id, R.id.widget_interval_list)
         }
