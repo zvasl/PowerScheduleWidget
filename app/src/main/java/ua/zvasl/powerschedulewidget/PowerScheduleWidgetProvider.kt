@@ -74,6 +74,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
         super.onReceive(context, intent)
+        WidgetTrace.log(context, "RECEIVER_SUPER_DONE", "action=$action; widget=$widgetId; started_elapsed_ms=$startedAt")
         when (action) {
             WidgetUpdater.ACTION_TODAY, WidgetUpdater.ACTION_TOMORROW -> {
                 if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -84,6 +85,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                             .apply()
 
                         // Перемикання вкладки працює лише з локальним кешем, без мережевого запиту.
+                        WidgetTrace.log(context, "TAB_CACHE_BEGIN", "action=$action; widget=$widgetId")
                         val manager = AppWidgetManager.getInstance(context)
                         val perWidget = SecureStore.prefs(context).getBoolean("per_widget_queue_enabled", false)
                         val cached = if (perWidget) {
@@ -92,6 +94,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                             ScheduleRepository.cached(context)
                         }
                         val cacheMs = SystemClock.elapsedRealtime() - cacheStartedAt
+                        WidgetTrace.log(context, "TAB_CACHE_DONE", "action=$action; widget=$widgetId; cache_ms=$cacheMs; cached=${cached != null}")
                         val renderStartedAt = SystemClock.elapsedRealtime()
                         WidgetUpdater.renderOne(
                             context,
@@ -102,6 +105,7 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                             fastTabSwitch = true
                         )
                         val renderMs = SystemClock.elapsedRealtime() - renderStartedAt
+                        WidgetTrace.log(context, "TAB_RENDER_RETURNED", "action=$action; widget=$widgetId; render_ms=$renderMs")
                         UpdateHistory.diagnostic(
                             context,
                             "TAB_TRACE DONE: action=$action; widget=$widgetId; cache=${if (cached == null) "EMPTY" else "OK"}; cache_ms=$cacheMs; render_ms=$renderMs; total_ms=${SystemClock.elapsedRealtime() - startedAt}; pid=${Process.myPid()}"
