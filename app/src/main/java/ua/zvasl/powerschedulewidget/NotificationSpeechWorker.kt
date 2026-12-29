@@ -75,10 +75,20 @@ class NotificationSpeechWorker(
 
         if (selected == "signal") return Result.success()
 
-        val soundRes = when (selected) {
-            "male_1" -> R.raw.voice_male_1
-            "male_2" -> R.raw.voice_male_2
-            else -> R.raw.voice_female
+        val tomorrowSchedule = inputData.getBoolean("tomorrow_schedule", false)
+        val hasTomorrowOutages = inputData.getBoolean("tomorrow_has_outages", false)
+        val soundRes = if (tomorrowSchedule) {
+            when (selected) {
+                "male_1" -> if (hasTomorrowOutages) R.raw.voice_male_1_tomorrow_outages else R.raw.voice_male_1_tomorrow_no_outages
+                "male_2" -> if (hasTomorrowOutages) R.raw.voice_male_2_tomorrow_outages else R.raw.voice_male_2_tomorrow_no_outages
+                else -> if (hasTomorrowOutages) R.raw.voice_female_tomorrow_outages else R.raw.voice_female_tomorrow_no_outages
+            }
+        } else {
+            when (selected) {
+                "male_1" -> R.raw.voice_male_1
+                "male_2" -> R.raw.voice_male_2
+                else -> R.raw.voice_female
+            }
         }
         val player = runCatching {
             NotificationAudioPlayback.fromRaw(applicationContext, soundRes)
