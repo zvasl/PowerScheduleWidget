@@ -126,7 +126,12 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
 object ScheduleChangeNotification {
     const val EXTRA_SHOW_DIALOG = "ua.zvasl.powerschedulewidget.SHOW_SCHEDULE_CHANGED_DIALOG"
 
-    fun show(context: Context, notificationId: Int = 5101): Boolean {
+    fun show(
+        context: Context,
+        notificationId: Int = 5101,
+        tomorrowSchedule: Boolean = false,
+        tomorrowHasOutages: Boolean = false
+    ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
@@ -164,7 +169,17 @@ object ScheduleChangeNotification {
             context, notificationId, openDialog,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val message = "Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити зміни в оновленому графіку."
+        val tomorrowDate = java.time.LocalDate.now().plusDays(1)
+            .format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale("uk")))
+        val message = if (tomorrowSchedule) {
+            if (tomorrowHasOutages) {
+                "Увага! З'явився графік відключень світла на $tomorrowDate. Переглянь години відключень."
+            } else {
+                "Увага! З'явився графік відключень світла на $tomorrowDate. Відключень на завтра немає."
+            }
+        } else {
+            "Графік відключень світла для твого регіону змінився! Знайди віджет «Графік світла», щоб побачити зміни в оновленому графіку."
+        }
         val notification = android.app.Notification.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Графік світла")
@@ -178,6 +193,10 @@ object ScheduleChangeNotification {
         if (!quietHours) {
             val playback = OneTimeWorkRequestBuilder<NotificationSpeechWorker>()
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setInputData(workDataOf(
+                    "tomorrow_schedule" to tomorrowSchedule,
+                    "tomorrow_has_outages" to tomorrowHasOutages
+                ))
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "schedule_change_audio_$notificationId",
@@ -295,8 +314,18 @@ class ScheduleRefreshWorker(
                             WidgetUpdater.widgetQueue(context, id) == queue) {
                             if (inputData.getBoolean("automatic_update", false) &&
                                 prefs.getBoolean("notifications_enabled", true) &&
-                                previous != null && scheduleChanged(previous, data)) {
-                                notifyScheduleChanged(data, 5101 + id)
+                                previous != null) {
+                                val newTomorrowSchedule = !previous.tomorrowPublished && data.tomorrowPublished
+                                if (newTomorrowSchedule) {
+                                    ScheduleChangeNotification.show(
+                                        context,
+                                        5101 + id,
+                                        tomorrowSchedule = true,
+                                        tomorrowHasOutages = data.tomorrowIntervals.isNotEmpty()
+                                    )
+                                } else if (scheduleChanged(previous, data)) {
+                                    notifyScheduleChanged(data, 5101 + id)
+                                }
                             }
                             WidgetUpdater.renderOne(context, manager, id, data)
                             scheduleNextBoundary(context, data, "widget_$id")
@@ -342,9 +371,19 @@ class ScheduleRefreshWorker(
                 } else {
                     if (inputData.getBoolean("automatic_update", false) &&
                         prefs.getBoolean("notifications_enabled", true) &&
-                        previous != null && scheduleChanged(previous, data)
+                        previous != null
                     ) {
-                        notifyScheduleChanged(data, 5101)
+                        val newTomorrowSchedule = !previous.tomorrowPublished && data.tomorrowPublished
+                        if (newTomorrowSchedule) {
+                            ScheduleChangeNotification.show(
+                                context,
+                                5101,
+                                tomorrowSchedule = true,
+                                tomorrowHasOutages = data.tomorrowIntervals.isNotEmpty()
+                            )
+                        } else if (scheduleChanged(previous, data)) {
+                            notifyScheduleChanged(data, 5101)
+                        }
                     }
                     WidgetUpdater.render(context, data)
                     scheduleNextBoundary(context, data)
