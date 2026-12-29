@@ -1,5 +1,5 @@
 name: Android APK - PowerScheduleWidget 0.10.48 (widget tab diagnostics)
-# Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
+# 0.10.48: trace widget-tab broadcast delivery and rendering after recents removal.
 
 on:
   workflow_dispatch:
