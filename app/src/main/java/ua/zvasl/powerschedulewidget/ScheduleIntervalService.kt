@@ -44,8 +44,20 @@ object IntervalFilter {
 }
 
 class ScheduleIntervalService : RemoteViewsService() {
+    override fun onCreate() {
+        super.onCreate()
+        WidgetTrace.log(applicationContext, "REMOTE_SERVICE_CREATE", "service=ScheduleIntervalService")
+    }
+
     override fun onGetViewFactory(intent: Intent): RemoteViewsService.RemoteViewsFactory {
+        val id = intent.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+        WidgetTrace.log(applicationContext, "REMOTE_FACTORY_REQUEST", "widget=$id; uri=${intent.data}")
         return ScheduleIntervalFactory(applicationContext, intent)
+    }
+
+    override fun onDestroy() {
+        WidgetTrace.log(applicationContext, "REMOTE_SERVICE_DESTROY", "service=ScheduleIntervalService")
+        super.onDestroy()
     }
 }
 
@@ -62,9 +74,11 @@ private class ScheduleIntervalFactory(
     private var compact = false
     private var scale = 1f
 
-    override fun onCreate() = Unit
+    override fun onCreate() = WidgetTrace.log(context, "REMOTE_FACTORY_CREATE", "widget=$appWidgetId")
 
     override fun onDataSetChanged() {
+        val traceStarted = android.os.SystemClock.elapsedRealtime()
+        WidgetTrace.log(context, "REMOTE_DATASET_BEGIN", "widget=$appWidgetId")
         // The adapter intent is intentionally stable, so read the latest state from
         // local preferences/cache whenever Android asks the factory to refresh.
         val prefs = SecureStore.prefs(context)
@@ -91,15 +105,18 @@ private class ScheduleIntervalFactory(
         compact = minWidthDp in 1 until 260
         val sourceId = data?.sourceId ?: ScheduleRepository.source(context)
         scale = prefs.getInt("${design}_scale_intervals", 100).coerceIn(25, 200) / 100f
+        WidgetTrace.log(context, "REMOTE_DATASET_DONE", "widget=$appWidgetId; rows=${intervals.size}; elapsed_ms=${android.os.SystemClock.elapsedRealtime() - traceStarted}")
     }
 
     override fun onDestroy() {
+        WidgetTrace.log(context, "REMOTE_FACTORY_DESTROY", "widget=$appWidgetId")
         intervals = emptyList()
     }
 
     override fun getCount(): Int = intervals.size
 
     override fun getViewAt(position: Int): RemoteViews? {
+        val traceStarted = android.os.SystemClock.elapsedRealtime()
         val interval = intervals.getOrNull(position) ?: return null
         val layout = if (design2) R.layout.widget_interval_item_design2 else R.layout.widget_interval_item
         val row = RemoteViews(context.packageName, layout)
@@ -114,6 +131,7 @@ private class ScheduleIntervalFactory(
         }
         row.setTextViewText(R.id.widget_interval_text, numberedInterval)
         row.setTextViewTextSize(R.id.widget_interval_text, android.util.TypedValue.COMPLEX_UNIT_SP, baseSize * scale)
+        WidgetTrace.log(context, "REMOTE_GET_VIEW", "widget=$appWidgetId; position=$position; elapsed_ms=${android.os.SystemClock.elapsedRealtime() - traceStarted}")
         return row
     }
 
