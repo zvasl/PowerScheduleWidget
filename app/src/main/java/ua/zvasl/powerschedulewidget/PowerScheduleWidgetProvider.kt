@@ -109,7 +109,8 @@ class PowerScheduleWidgetProvider : AppWidgetProvider() {
                         manager,
                         id,
                         cached,
-                        if (cached == null) "Завантажуємо перші дані…" else null
+                        if (cached == null) "Завантажуємо перші дані…" else null,
+                        fastTabSwitch = true
                     )
                 }
             }
