@@ -437,9 +437,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::notificationStatusView.isInitialized) updateNotificationPermissionUi()
-        // Returning to the settings screen must not start another API request or
-        // reset the independent AlarmManager countdown. Refreshes are started by
-        // explicit settings saves, widget actions, and the scheduled alarm.
+        // Only re-arm when the user changed exact-alarm access in Android settings.
+        RefreshTimer.refreshIfExactAlarmPermissionChanged(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1014,8 +1013,9 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        // Any foreground/manual fetch restarts the five-minute countdown from completion.
-        RefreshTimer.cancel(this)
+        // Keep the existing alarm armed while a foreground fetch is running.
+        // If Android kills this Activity/process mid-request, automatic refresh
+        // still has a pending wake-up instead of losing its timer chain.
         executor.execute {
             try {
                 val data = ScheduleRepository.fetch(this)
@@ -1029,7 +1029,9 @@ class MainActivity : Activity() {
                     WidgetUpdater.render(this, data)
                 }
             } catch (e: StaleScheduleRequestException) {
-                // Налаштування змінилися під час запиту: застарілу відповідь ігноруємо.
+                // Налаштування змінилися під час запиту: застарілу відповідь ігноруємо,
+                // але не залишаємо автоматичне оновлення без наступного запуску.
+                ScheduleRefreshWorker.enqueue(this)
             } catch (e: Exception) {
                 UpdateHistory.record(this, false, false, UpdateHistory.errorText(e))
                 ScheduleRefreshWorker.enqueue(this)
