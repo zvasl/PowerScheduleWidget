@@ -297,11 +297,11 @@ object WidgetUpdater {
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
-        // Handle widget taps directly in AppWidgetProvider. Starting a transparent
-        // Activity here can be delayed by the launcher and makes day switching feel frozen.
-        val intent = Intent(context, PowerScheduleWidgetProvider::class.java).apply {
-            this.action = action
+        // Use the same Activity-based dispatch path as the working settings control.
+        // This avoids depending on launcher delivery of a custom AppWidgetProvider broadcast.
+        val intent = Intent(context, WidgetActionActivity::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            putExtra(WidgetActionActivity.EXTRA_ACTION, action)
             data = Uri.parse("powerschedule://widget-action/$id/$action")
         }
         val requestCode = id * 31 + when (action) {
@@ -309,7 +309,7 @@ object WidgetUpdater {
             ACTION_TOMORROW -> 2
             else -> 3
         }
-        return PendingIntent.getBroadcast(
+        return PendingIntent.getActivity(
             context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
