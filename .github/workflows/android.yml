@@ -1,5 +1,5 @@
 name: Android APK - PowerScheduleWidget 0.10.56 (restore provider tap dispatch)
-# Builds 0.8.26 from v0.8.25; ignores outdated schedule responses after region or queue changes.
+# Builds PowerScheduleWidget 0.10.56 with restored AppWidgetProvider broadcast actions.
 
 on:
   workflow_dispatch:
