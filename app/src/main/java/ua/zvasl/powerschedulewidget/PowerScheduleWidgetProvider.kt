@@ -475,7 +475,7 @@ class ScheduleRefreshWorker(
             ))
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "power_schedule_dns_retry",
+            "power_schedule_dns_retry_${attempt + 1}",
             ExistingWorkPolicy.KEEP,
             request
         )
