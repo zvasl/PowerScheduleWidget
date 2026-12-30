@@ -241,13 +241,16 @@ object RefreshTimer {
         val allowed = Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
         val prefs = SecureStore.prefs(context)
         val key = "exact_alarm_allowed_last_seen"
-        val previous = prefs.getBoolean(key, !allowed)
+        if (!prefs.contains(key)) {
+            // First observation is initialization, not a permission transition.
+            prefs.edit().putBoolean(key, allowed).apply()
+            schedule(context)
+            return
+        }
+        val previous = prefs.getBoolean(key, allowed)
         if (previous != allowed) {
             prefs.edit().putBoolean(key, allowed).apply()
             UpdateHistory.diagnostic(context, "ТАЙМЕР: дозвіл точних будильників змінився; exact=$allowed; перепланування")
-            schedule(context)
-        } else if (!prefs.contains(key)) {
-            prefs.edit().putBoolean(key, allowed).apply()
             schedule(context)
         }
     }
@@ -369,6 +372,9 @@ class ScheduleRefreshWorker(
                     }
                 }
                 if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
+                if (retryNeeded && inputData.getBoolean("automatic_update", false)) {
+                    scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0))
+                }
                 if (!retryNeeded) {
                     UpdateHistory.record(
                         context,
@@ -438,8 +444,33 @@ class ScheduleRefreshWorker(
             }
             // Restart the five-minute timer after every completed attempt, including errors.
             if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
-            if (inputData.getBoolean("automatic_update", false)) Result.success() else Result.retry()
+            if (inputData.getBoolean("automatic_update", false)) {
+                scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0))
+                Result.success()
+            } else Result.retry()
         }
+    }
+
+    private fun scheduleDnsRetry(context: Context, attempt: Int) {
+        if (attempt >= 2) return
+        val delaySeconds = if (attempt == 0) 30L else 60L
+        val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
+            .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
+            .setInputData(workDataOf(
+                "automatic_update" to true,
+                "dns_retry_attempt" to (attempt + 1),
+                "refresh_source" to "dns_retry_${attempt + 1}"
+            ))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "power_schedule_dns_retry",
+            ExistingWorkPolicy.KEEP,
+            request
+        )
+        UpdateHistory.diagnostic(
+            context,
+            "DNS: заплановано повторний запит №${attempt + 1} через ${delaySeconds}с"
+        )
     }
 
     private fun scheduleNextBoundary(context: Context, data: ScheduleData, suffix: String = "") {
