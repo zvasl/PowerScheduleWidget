@@ -46,8 +46,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PowerScheduleWidget 0.10.44
-          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.44.apk
+          name: PowerScheduleWidget 0.10.50
+          path: app/build/outputs/apk/debug/PowerScheduleWidget 0.10.50.apk
           if-no-files-found: error
 
 # 0.10.32: build diagnostic refresh-tracing APK.
