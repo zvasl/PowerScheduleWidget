@@ -297,25 +297,22 @@ object WidgetUpdater {
     }
 
     private fun actionIntent(context: Context, id: Int, action: String): PendingIntent {
-        // Launch a short-lived in-app Activity instead of sending a custom
-        // broadcast from the launcher. WidgetActionActivity performs the same
-        // cache-backed actions and closes immediately; this is more reliable
-        // when the app process has been stopped after the launcher rendered
-        // the RemoteViews.
-        val intent = Intent(context, WidgetActionActivity::class.java).apply {
+        // Keep widget actions inside AppWidgetProvider: day switching is cache-backed
+        // and must not start an Activity or disturb the foreground app.
+        val intent = Intent(context, PowerScheduleWidgetProvider::class.java).apply {
+            this.action = action
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            putExtra(WidgetActionActivity.EXTRA_ACTION, action)
-            data = Uri.parse("powerschedule://widget-activity/$id/$action")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            data = Uri.parse("powerschedule://widget-action/$id/$action")
         }
         val requestCode = id * 31 + when (action) {
             ACTION_TODAY -> 1
             ACTION_TOMORROW -> 2
             else -> 3
         }
-        return PendingIntent.getActivity(
+        return PendingIntent.getBroadcast(
             context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
+}
 }
