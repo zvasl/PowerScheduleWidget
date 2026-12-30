@@ -70,12 +70,13 @@ android {
     // 0.10.35: stop refresh-on-resume timer resets and log the exact source of manual worker launches.
     // 0.10.37: remove the separate automatic-refresh switch; 0 minutes disables the timer and the APK is version-named.
     // 0.10.50: remove a RemoteViews visibility action targeting an ID absent from the full-size layouts.
+    // 0.10.53: preserve the pending refresh alarm during foreground fetches and re-arm when exact-alarm access changes.
     defaultConfig {
         applicationId = "ua.zvasl.powerschedulewidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 147
-        versionName = "0.10.52"
+        versionCode = 148
+        versionName = "0.10.53"
     }
 
     signingConfigs {
