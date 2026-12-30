@@ -23,6 +23,7 @@ class WidgetActionActivity : Activity() {
             if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
 
             val action = intent.getStringExtra(EXTRA_ACTION) ?: return
+            UpdateHistory.diagnostic(this, "WIDGET ACTION: Activity отримала натискання; widget=$widgetId; action=$action")
             val prefs = SecureStore.prefs(this)
             when (action) {
                 WidgetUpdater.ACTION_TODAY ->
@@ -46,7 +47,7 @@ class WidgetActionActivity : Activity() {
             if (action == WidgetUpdater.ACTION_REFRESH &&
                 prefs.getBoolean("manual_refresh_enabled", true)
             ) {
-                ScheduleRefreshWorker.runNow(this)
+                ScheduleRefreshWorker.runNow(this, "widget_action_refresh")
             }
         } finally {
             finish()
