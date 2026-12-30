@@ -325,6 +325,7 @@ class ScheduleRefreshWorker(
         return try {
             if (perWidget && ids.isNotEmpty()) {
                 var retryNeeded = false
+                var lastFailure: Exception? = null
                 ids.forEach { id ->
                     val queue = WidgetUpdater.widgetQueue(context, id)
                     try {
@@ -356,6 +357,7 @@ class ScheduleRefreshWorker(
                     } catch (_: StaleScheduleRequestException) {
                         // A queue was changed while this request was running.
                     } catch (e: Exception) {
+                        lastFailure = e
                         UpdateHistory.record(
                             context,
                             inputData.getBoolean("automatic_update", false),
@@ -373,7 +375,7 @@ class ScheduleRefreshWorker(
                 }
                 if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
                 if (retryNeeded && inputData.getBoolean("automatic_update", false)) {
-                    scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0))
+                    scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0), lastFailure)
                 }
                 if (!retryNeeded) {
                     UpdateHistory.record(
@@ -445,14 +447,24 @@ class ScheduleRefreshWorker(
             // Restart the five-minute timer after every completed attempt, including errors.
             if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
             if (inputData.getBoolean("automatic_update", false)) {
-                scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0))
+                scheduleDnsRetry(context, inputData.getInt("dns_retry_attempt", 0), e)
                 Result.success()
             } else Result.retry()
         }
     }
 
-    private fun scheduleDnsRetry(context: Context, attempt: Int) {
-        if (attempt >= 2) return
+    private fun scheduleDnsRetry(context: Context, attempt: Int, error: Throwable?) {
+        var current = error
+        var isDnsFailure = false
+        val visited = HashSet<Throwable>()
+        while (current != null && visited.add(current)) {
+            if (current is java.net.UnknownHostException) {
+                isDnsFailure = true
+                break
+            }
+            current = current.cause
+        }
+        if (!isDnsFailure || attempt >= 2) return
         val delaySeconds = if (attempt == 0) 30L else 60L
         val request = androidx.work.OneTimeWorkRequestBuilder<ScheduleRefreshWorker>()
             .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
