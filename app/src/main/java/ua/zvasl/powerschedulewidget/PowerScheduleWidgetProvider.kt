@@ -232,6 +232,26 @@ object RefreshTimer {
         UpdateHistory.diagnostic(context, "ТАЙМЕР: скасовано")
     }
 
+    /**
+     * Re-arm only when exact-alarm access changes. Returning from Android settings
+     * must promote an already pending inexact alarm without resetting it on every resume.
+     */
+    fun refreshIfExactAlarmPermissionChanged(context: Context) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val allowed = Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()
+        val prefs = SecureStore.prefs(context)
+        val key = "exact_alarm_allowed_last_seen"
+        val previous = prefs.getBoolean(key, !allowed)
+        if (previous != allowed) {
+            prefs.edit().putBoolean(key, allowed).apply()
+            UpdateHistory.diagnostic(context, "ТАЙМЕР: дозвіл точних будильників змінився; exact=$allowed; перепланування")
+            schedule(context)
+        } else if (!prefs.contains(key)) {
+            prefs.edit().putBoolean(key, allowed).apply()
+            schedule(context)
+        }
+    }
+
     fun schedule(context: Context, appendIfRunning: Boolean = false) {
         val prefs = SecureStore.prefs(context)
         val source = ScheduleRepository.source(context)
@@ -367,6 +387,8 @@ class ScheduleRefreshWorker(
                 val data = ScheduleRepository.fetch(context, design = design)
                 UpdateHistory.diagnostic(context, "API: запит успішний; id=$id")
                 if (!ScheduleRepository.isCurrentData(context, data)) {
+                    UpdateHistory.diagnostic(context, "WORKER: застаріла відповідь відкинута; таймер буде переплановано")
+                    if (!inputData.getBoolean("boundary_update", false)) RefreshTimer.schedule(context)
                     Result.success()
                 } else {
                     if (inputData.getBoolean("automatic_update", false) &&
