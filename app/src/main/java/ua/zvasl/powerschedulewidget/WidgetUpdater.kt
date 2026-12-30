@@ -315,4 +315,3 @@ object WidgetUpdater {
         )
     }
 }
-}
