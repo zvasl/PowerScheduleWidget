@@ -1,5 +1,5 @@
 name: Android APK - PowerScheduleWidget 0.10.56 (restore provider tap dispatch)
-# Builds PowerScheduleWidget 0.10.56 with restored AppWidgetProvider broadcast actions.
+# Builds PowerScheduleWidget 0.10.56 with restored AppWidgetProvider broadcast actions; signed release key.
 
 on:
   workflow_dispatch:
